@@ -36,7 +36,60 @@ partial class Reader:Window {
  bool paused;
  int version,local;
  bool copying;
- bool Cloud {get{return voice.SelectedIndex>=local;}}
+ readonly System.Collections.Generic.List<int> ordered=new System.Collections.Generic.List<int>();
+ bool sortingVoices;
+ readonly System.Collections.Generic.List<string> catalog=new System.Collections.Generic.List<string>();
+ readonly System.Collections.Generic.List<string> pinned=new System.Collections.Generic.List<string>();
+ string PinFile {get{return Path.ChangeExtension(keyFile,"voices.json");}}
+ string CurrentVoice {get{return voice.SelectedIndex<0?"":catalog[ordered[voice.SelectedIndex]];}}
+ int VoiceIndex {get{return voice.SelectedIndex<0?-1:ordered[voice.SelectedIndex];}}
+ string VoiceId(int index){
+ if(index<local)return "local:"+catalog[index];
+ if(index<local+voices.Length)return "edge:"+voices[index-local];
+ return index==local+voices.Length?"deepseek:stella":"deepseek:tide";
+ }
+ void LoadPins(){
+ pinned.Clear();
+ try{
+ if(File.Exists(PinFile))foreach(string id in new JavaScriptSerializer().Deserialize<string[]>(File.ReadAllText(PinFile)))
+ if(!string.IsNullOrEmpty(id)&&!pinned.Contains(id))pinned.Add(id);
+ }catch{loadError="无法读取音色置顶设置";}
+ }
+ void RefreshPin(){
+ if(VoiceIndex<0)return;
+ bool active=pinned.Contains(VoiceId(VoiceIndex));
+ var button=Get<Button>("voicePin");
+ button.Content=active?"★ 已置顶":"☆ 置顶";
+ button.ToolTip=active?"取消当前音色置顶":"将当前音色移到列表顶部";
+ button.Foreground=ColorOf(active?"#38BDF8":"#F3F4F6");
+ button.Background=ColorOf(active?"#154763":"#282B33");
+ }
+ void SortVoices(int selected){
+ sortingVoices=true;
+ try{
+ voice.Items.Clear();ordered.Clear();
+ foreach(string id in pinned)
+ for(int i=0;i<catalog.Count;i++)if(VoiceId(i)==id){ordered.Add(i);voice.Items.Add("★  "+catalog[i]);}
+ for(int i=0;i<catalog.Count;i++)if(!pinned.Contains(VoiceId(i))){ordered.Add(i);voice.Items.Add(catalog[i]);}
+ voice.SelectedIndex=ordered.IndexOf(selected);
+ }finally{sortingVoices=false;}
+ RefreshPin();
+ }
+ void ToggleVoicePin(){
+ int index=VoiceIndex;if(index<0)return;
+ string id=VoiceId(index);
+ var next=new System.Collections.Generic.List<string>(pinned);
+ if(!next.Remove(id))next.Insert(0,id);
+ try{
+ Directory.CreateDirectory(Path.GetDirectoryName(PinFile));
+ string temp=PinFile+"."+Guid.NewGuid()+".tmp";
+ File.WriteAllText(temp,new JavaScriptSerializer().Serialize(next));
+ if(File.Exists(PinFile))File.Replace(temp,PinFile,null);else File.Move(temp,PinFile);
+ }catch{Info("音色置顶保存失败，请检查本地目录权限");return;}
+ pinned.Clear();pinned.AddRange(next);SortVoices(index);
+ if(player==null)Info(pinned.Contains(id)?"音色已置顶":"已取消音色置顶");
+ }
+ bool Cloud {get{return VoiceIndex>=local;}}
  static string keyFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QingDu","deepseek.bin");
  string loadError="";
  void LoadKey(){
@@ -60,12 +113,12 @@ partial class Reader:Window {
  catch{Info("清除失败，请检查文件权限");}
  }
  string[] voices={"zh-CN-YunxiNeural","zh-CN-YunjianNeural","zh-CN-YunyangNeural","zh-CN-YunxiaNeural"};
- bool EdgeVoice{get{return Cloud&&voice.SelectedIndex<local+voices.Length;}}
+ bool EdgeVoice{get{return Cloud&&VoiceIndex<local+voices.Length;}}
  System.Diagnostics.Process worker;
  async Task MicrosoftVoice(string text,int v){
  Info("正在连接微软语音…");
  if(!File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Reader).Assembly.Location),"edge_reader.py")))throw new IOException("请完整解压安装包，缺少 edge_reader.py");
- var start=new System.Diagnostics.ProcessStartInfo(Environment.GetEnvironmentVariable("QINGDU_PYTHON")??"python.exe","-B \""+Path.Combine(Path.GetDirectoryName(typeof(Reader).Assembly.Location),"edge_reader.py")+"\" "+voices[voice.SelectedIndex-local]){
+ var start=new System.Diagnostics.ProcessStartInfo(Environment.GetEnvironmentVariable("QINGDU_PYTHON")??"python.exe","-B \""+Path.Combine(Path.GetDirectoryName(typeof(Reader).Assembly.Location),"edge_reader.py")+"\" "+voices[VoiceIndex-local]){
  UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
  using(var output=new PcmOutput())
  using(var proc=System.Diagnostics.Process.Start(start)){
@@ -104,16 +157,23 @@ partial class Reader:Window {
  Get<Grid>("title").MouseLeftButtonDown+=delegate{DragMove();};
  ClickOn("min",()=>WindowState=WindowState.Minimized);ClickOn("close",Close);
  ClickOn("pin",()=>{Topmost=!Topmost;Get<TextBlock>("pinLabel").Text=Topmost?"已置顶":"置顶";Get<Button>("pin").Background=ColorOf(Topmost?"#154763":"#282B33");Get<Button>("pin").Foreground=ColorOf(Topmost?"#66D4FF":"#F3F4F6");});
- foreach(var v in speech.GetInstalledVoices())if(v.Enabled)voice.Items.Add(v.VoiceInfo.Name);
- local=voice.Items.Count;
- foreach(string name in new[]{"云希   ·   清朗青年","云健   ·   浑厚有力","云扬   ·   沉稳播报","云夏   ·   活泼少年","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})voice.Items.Add(name);
+ foreach(var v in speech.GetInstalledVoices())if(v.Enabled)catalog.Add(v.VoiceInfo.Name);
+ local=catalog.Count;
+ foreach(string name in new[]{"云希   ·   清朗青年","云健   ·   浑厚有力","云扬   ·   沉稳播报","云夏   ·   活泼少年","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})catalog.Add(name);
+ LoadPins();
+ int initial=Math.Max(0,catalog.IndexOf("Microsoft Huihui Desktop"));
+ SortVoices(initial);
+ voice.SelectedIndex=-1;
+ ClickOn("voicePin",ToggleVoicePin);
  voice.SelectionChanged+=delegate{
+ if(sortingVoices||VoiceIndex<0)return;
+ RefreshPin();
  Stop();status.Text="就绪";bool deep=Cloud&&!EdgeVoice;
  VisiblePart("credentials",deep);VisiblePart("badge",Cloud);VisiblePart("rate",!Cloud);
  Get<TextBlock>("provider").Text=deep?"DeepSeek 在线":"微软在线";
  Get<TextBlock>("note").Text=deep?"文本将上传至 DeepSeek 并计费":EdgeVoice?"普通话男声   ·   朗读内容将发送给微软，无需密钥":"离线模式   ·   文字仅在本机处理";
  };
- voice.SelectedIndex=Math.Max(0,voice.Items.IndexOf("Microsoft Huihui Desktop"));
+ voice.SelectedIndex=ordered.IndexOf(initial);
  ClickOn("preview",()=>ReadText("你好，欢迎使用轻读。午后的阳光穿过树叶，落在翻开的书页上。"));
  ClickOn("save",SaveKey);ClickOn("forget",ClearKey);
  ClickOn("play",()=>ReadText(box.Text));ClickOn("paste",()=>Paste(true));ClickOn("stop",Stop);
@@ -154,9 +214,9 @@ partial class Reader:Window {
  Stop();int v=version;
  try{
  if(string.IsNullOrWhiteSpace(t)){Info("请先选中或粘贴文字");return;}
- if(!Cloud){await Offline(t,v,(string)voice.SelectedItem,(int)speed.Value);return;}
+ if(!Cloud){await Offline(t,v,CurrentVoice,(int)speed.Value);return;}
  if(EdgeVoice){await MicrosoftVoice(t,v);return;}if(key.Password.Trim()==""){Info("请先输入 DeepSeek API Key");return;}
- string token=key.Password.Trim(),voiceId=voice.SelectedIndex==local+voices.Length?"stella":"tide";
+ string token=key.Password.Trim(),voiceId=VoiceIndex==local+voices.Length?"stella":"tide";
  using(var output=new PcmOutput()){
  player=output;
  for(int i=0;i<t.Length;){
@@ -229,7 +289,7 @@ partial class Reader:Window {
  if(used>0){
  while(output.Pending()>=150){await Task.Delay(30);if(v!=version)return;}
  output.Write(buffer,used);used=0;
- if(!started){started=true;status.Text=paused?"已暂停":"正在朗读…  ·  "+(string)voice.SelectedItem;}
+ if(!started){started=true;status.Text=paused?"已暂停":"正在朗读…  ·  "+CurrentVoice;}
  }
  if(n==0)return;
  }
@@ -288,14 +348,3 @@ partial class Reader:Window {
  waveOutClose(handle);handle=IntPtr.Zero;
  }
 }
-
-
-
-
-
-
-
-
-
-
-

@@ -40,10 +40,10 @@
 </StackPanel></Grid>
 <Border Grid.Row="1" Style="{StaticResource card}"><StackPanel>
 <DockPanel Height="38">
-<TextBlock VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,14,0">音色</TextBlock><ComboBox Name="voice" Width="284" AutomationProperties.Name="音色"/>
-<Button Name="preview" Margin="10,0,0,0">试听</Button>
+<TextBlock VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,14,0">音色</TextBlock><ComboBox Name="voice" Width="257" AutomationProperties.Name="音色"/>
+<Button Name="voicePin" Width="84" FontSize="13" Padding="4,0" Margin="8,0,0,0" AutomationProperties.Name="音色置顶"/><Button Name="preview" Margin="10,0,0,0">试听</Button>
 <Border Name="badge" DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="14" Background="#22332F" Padding="11,5" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Ellipse Fill="#55D49C" Width="7" Height="7"/><TextBlock Name="provider" Foreground="#98E4C2" FontSize="12" Margin="7,0,0,0"/></StackPanel></Border>
-<StackPanel Name="rate" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#9CA3AF">语速</TextBlock><Slider Name="speed" Width="128" Margin="10,0" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="离线语速"/><TextBlock Width="27" TextAlignment="Right" Text="{Binding Value,ElementName=speed}" Foreground="#38BDF8"/></StackPanel>
+<StackPanel Name="rate" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#9CA3AF">语速</TextBlock><Slider Name="speed" Width="104" Margin="10,0" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="离线语速"/><TextBlock Width="27" TextAlignment="Right" Text="{Binding Value,ElementName=speed}" Foreground="#38BDF8"/></StackPanel>
 </DockPanel>
 <DockPanel Margin="0,11,0,0">
 <StackPanel Name="credentials" Orientation="Horizontal"><PasswordBox Name="key" ToolTip="DeepSeek API Key" Width="210" Background="#181A1F" BorderThickness="0" Foreground="#F3F4F6" Padding="8,6" VerticalContentAlignment="Center"/><Button Name="save" Margin="8,0">保存 Key</Button><Button Name="forget" Margin="0,0,14,0">清除</Button></StackPanel>
@@ -59,4 +59,3 @@
 </Grid>
 <DockPanel Grid.Row="4" VerticalAlignment="Center"><Ellipse Name="dot" Width="8" Height="8" Fill="#55D49C" Margin="3,0,9,0"/><TextBlock Name="status" Foreground="#9CA3AF" FontSize="13" TextTrimming="CharacterEllipsis">就绪</TextBlock></DockPanel>
 </Grid></Grid>
-

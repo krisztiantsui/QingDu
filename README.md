@@ -2,11 +2,15 @@
 
 Windows 11 桌面朗读工具。选中文字后按 **Alt + Q**，或将文字粘贴到窗口中朗读。支持置顶、暂停、试听和最小化到托盘。
 
-![轻读界面](fluent125.png)
+![轻读音色置顶](pinned.png)
+
+## 常用音色置顶
+
+选中音色后，点击音色框旁的「☆ 置顶」。可同时置顶多个音色，最近置顶的排在最前。点击「★ 已置顶」即可取消。排序保存在本机，重启后仍然有效。标题栏上的置顶按钮只控制窗口位置。
 
 ## 下载与使用
 
-从 [Releases](https://github.com/krisztiantsui/QingDu/releases/latest) 下载 QingDu-v1.0.0-win-x64.zip，完整解压后运行轻读Fluent.exe。适用于 Windows 11 x64 和 .NET Framework 4.8。程序未做代码签名。
+从 [Releases](https://github.com/krisztiantsui/QingDu/releases/latest) 下载 QingDu-v1.1.0-win-x64.zip，完整解压后运行轻读Fluent.exe。适用于 Windows 11 x64 和 .NET Framework 4.8。程序未做代码签名。
 
 | 快捷键 | 功能 |
 | --- | --- |
