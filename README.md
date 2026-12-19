@@ -6,19 +6,27 @@ Windows 11 桌面朗读工具。选中文字后按 **Alt + Q**，或将文字粘
 
 ## 常用音色置顶
 
-选中音色后，点击音色框旁的「☆ 置顶」。可同时置顶多个音色，最近置顶的排在最前。点击「★ 已置顶」即可取消。排序保存在本机，重启后仍然有效。标题栏上的置顶按钮只控制窗口位置。
+选中音色后，点击音色框旁的「☆ 置顶」。可同时置顶多个音色，最近置顶的排在最前。点击「★ 已置顶」即可取消。启动时自动选中置顶列表中的第一个可用音色。标题栏上的置顶按钮只控制窗口位置。
 
 ## 下载与使用
 
-从 [Releases](https://github.com/krisztiantsui/QingDu/releases/latest) 下载 QingDu-v1.1.0-win-x64.zip，完整解压后运行轻读Fluent.exe。适用于 Windows 11 x64 和 .NET Framework 4.8。程序未做代码签名。
+从 [Releases](https://github.com/krisztiantsui/QingDu/releases/latest) 下载 QingDu-v1.2.0-win-x64.zip，完整解压后运行轻读.exe。适用于 Windows 11 x64 和 .NET Framework 4.8。程序未做代码签名。
 
 | 快捷键 | 功能 |
 | --- | --- |
 | Alt + Q | 复制并朗读选区，会覆盖剪贴板 |
 | Alt + W | 朗读剪贴板 |
 | Alt + J | 停止 |
+| F4 或 Alt + O | 框选截图并在本机识别文字 |
 
 选区朗读要求目标程序支持 Ctrl+C。快捷键冲突时请先退出其他版本。最小化后双击托盘图标恢复窗口。
+
+## v1.2.0 使用说明
+
+- **截图识别**使用 Windows OCR，无需天若。请在系统中安装中文 OCR 语言组件。拖动选择区域，按 Esc 或右键取消。若 F4 被占用，可用 Alt + O。
+- **识别并翻译**支持中英文互译。经本次运行授权后，识别出的文字会发送给 MyMemory，截图留在本机。请勿翻译敏感内容。在线服务有额度限制，失败时可保留原文。
+- **长文朗读**按段播放，在线合成失败时最多重试两次。中断后可从当前段续读，可能重复该段的部分内容。付费服务重试可能产生费用。
+- **开机启动**在窗口右下角切换。开启后，当前用户登录 Windows 时轻读将自动启动到托盘。移动程序前请关闭此开关，在新位置重新开启。重复打开会唤回已有窗口。
 
 ## 语音与隐私
 
@@ -34,11 +42,11 @@ python -m pip install -r requirements.txt
 
 ## 从源码构建
 
-在 Windows 11 x64 上使用 PowerShell，构建脚本使用系统 .NET Framework 4.x 编译器和 WPF 程序集。
+在 Windows 11 x64 上使用 PowerShell，需要 Windows 10 或 11 SDK 中的 UnionMetadata 目录及 Windows.winmd。构建脚本使用系统 .NET Framework 4.x 编译器和 WPF 程序集。
 
 ~~~powershell
 .\build-fluent.ps1
-.\轻读Fluent.exe
+.\轻读.exe
 ~~~
 
-Fluent.xaml 定义界面，FluentReader.cs 实现交互、快捷键和音频播放。使用 --preview 参数可生成预览及运行界面自检，测试密钥使用独立临时文件。建议在独立目录运行自检，预览文件会写入当前目录。
+Integration.cs 实现框选识别与翻译，Continuous.cs 处理分段重试和单实例运行。Fluent.xaml 定义界面，FluentReader.cs 实现交互、快捷键和音频播放。使用 --preview 参数可生成预览及运行界面自检，测试密钥使用独立临时文件。建议在独立目录运行自检，预览文件会写入当前目录。

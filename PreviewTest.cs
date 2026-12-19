@@ -17,8 +17,11 @@ partial class Reader{
  voice.SelectedIndex=local;int before=version;Tap("voicePin");
  if(VoiceIndex!=local||voice.SelectedIndex!=0||!EdgeVoice||version!=before)throw new Exception("edge pin");
  Shot("pinned",1);
+ VisiblePart("original",true);VisiblePart("translated",true);Tap("pin");
+ box.Text="Windows 11 · 轻读";Shot("toolbar",1);Shot("toolbar150",1.5);
+ Tap("pin");box.Clear();VisiblePart("original",false);VisiblePart("translated",false);
  voice.SelectedItem=catalog[local+5];Tap("voicePin");
- LoadPins();SortVoices(local+5);
+ LoadPins();SortVoices(0);voice.SelectedIndex=StartupIndex(0);
  if(VoiceIndex!=local+5||voice.SelectedIndex!=0||EdgeVoice||!Cloud||pinned.Count!=2)throw new Exception("deep pin");
  voice.SelectedIndex=1;if(VoiceIndex!=local||!EdgeVoice)throw new Exception("order");
  Tap("voicePin");voice.SelectedIndex=0;Tap("voicePin");
@@ -31,6 +34,6 @@ partial class Reader{
  Shot("scroll",1);box.ScrollToEnd();root.UpdateLayout();if(box.VerticalOffset<=0)throw new Exception("scroll");Tap("clear");if(box.Text.Length!=0)throw new Exception("clear");
  voice.SelectedIndex=local+4;Shot("online",1);
  key.Password=Guid.NewGuid().ToString();var expected=key.Password;Tap("save");key.Clear();LoadKey();if(key.Password!=expected)throw new Exception("key");Tap("forget");if(File.Exists(keyFile))throw new Exception("forget");
- Opacity=0;ShowActivated=false;ShowInTaskbar=false;Show();UpdateLayout();if(handle==IntPtr.Zero)throw new Exception("window"); File.WriteAllText("verified.log","PASS voice-pins window scroll clear pin key");Close();
+ Opacity=0;ShowActivated=false;ShowInTaskbar=false;Show();UpdateLayout();if(handle==IntPtr.Zero)throw new Exception("window"); File.WriteAllText("verified.log",status.Text+" PASS voice-pins window scroll clear pin key");Close();
  }
 }
