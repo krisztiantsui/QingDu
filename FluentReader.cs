@@ -1,0 +1,301 @@
+﻿using System.Drawing.Drawing2D;
+using System.Security.Cryptography;
+using System;
+
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using NotifyIcon=System.Windows.Forms.NotifyIcon;
+using ToolTipIcon=System.Windows.Forms.ToolTipIcon;
+using ContextMenu=System.Windows.Forms.ContextMenu;
+using MenuItem=System.Windows.Forms.MenuItem;
+using SendKeys=System.Windows.Forms.SendKeys;
+using System.Speech.Synthesis;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Net;
+using System.Text;
+using System.IO;
+using System.Media;
+using System.Web.Script.Serialization;
+[assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+partial class Reader:Window {
+ [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,int mods,int key);
+ [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+ [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+ SpeechSynthesizer speech=new SpeechSynthesizer();
+
+
+
+
+ NotifyIcon tray=new NotifyIcon();
+ HttpWebRequest client;
+ PcmOutput player;
+ bool paused;
+ int version,local;
+ bool copying;
+ bool Cloud {get{return voice.SelectedIndex>=local;}}
+ static string keyFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QingDu","deepseek.bin");
+ string loadError="";
+ void LoadKey(){
+ try{if(File.Exists(keyFile))key.Password=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(keyFile),null,DataProtectionScope.CurrentUser));}
+ catch{loadError="已保存的密钥无法解密，请重新输入并保存";}
+ }
+ void SaveKey(){
+ string value=key.Password.Trim();
+ if(value.Length==0){Info("请先填入 DeepSeek API Key");return;}
+ try{
+ var bytes=ProtectedData.Protect(Encoding.UTF8.GetBytes(value),null,DataProtectionScope.CurrentUser);
+ Directory.CreateDirectory(Path.GetDirectoryName(keyFile));
+ string temp=keyFile+".tmp";
+ File.WriteAllBytes(temp,bytes);
+ if(File.Exists(keyFile))File.Replace(temp,keyFile,null);else File.Move(temp,keyFile);
+ Info("密钥已加密保存，下次打开会自动填入");
+ }catch{Info("密钥保存失败，请检查本地目录写入权限");}
+ }
+ void ClearKey(){
+ try{File.Delete(keyFile);File.Delete(keyFile+".tmp");key.Clear();Info("已清除本机保存的密钥");}
+ catch{Info("清除失败，请检查文件权限");}
+ }
+ string[] voices={"zh-CN-YunxiNeural","zh-CN-YunjianNeural","zh-CN-YunyangNeural","zh-CN-YunxiaNeural"};
+ bool EdgeVoice{get{return Cloud&&voice.SelectedIndex<local+voices.Length;}}
+ System.Diagnostics.Process worker;
+ async Task MicrosoftVoice(string text,int v){
+ Info("正在连接微软语音…");
+ if(!File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Reader).Assembly.Location),"edge_reader.py")))throw new IOException("请完整解压安装包，缺少 edge_reader.py");
+ var start=new System.Diagnostics.ProcessStartInfo(Environment.GetEnvironmentVariable("QINGDU_PYTHON")??"python.exe","-B \""+Path.Combine(Path.GetDirectoryName(typeof(Reader).Assembly.Location),"edge_reader.py")+"\" "+voices[voice.SelectedIndex-local]){
+ UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
+ using(var output=new PcmOutput())
+ using(var proc=System.Diagnostics.Process.Start(start)){
+ worker=proc;player=output;
+ try{
+ var errors=proc.StandardError.ReadToEndAsync();
+ var bytes=Encoding.UTF8.GetBytes(text);
+ await proc.StandardInput.BaseStream.WriteAsync(bytes,0,bytes.Length);proc.StandardInput.Close();
+ await Pump(proc.StandardOutput.BaseStream,output,v);
+ await errors;await Task.Run(()=>proc.WaitForExit());
+ if(v!=version)return;
+ if(proc.ExitCode!=0)throw new IOException("微软语音连接中断");
+ while(output.Pending()>0){await Task.Delay(25);if(v!=version)return;}
+ Info("朗读完毕");
+ }finally{if(worker==proc)worker=null;if(!proc.HasExited)proc.Kill();}
+ }
+ }
+ [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int n);
+ Grid root;
+ TextBox box;PasswordBox key;ComboBox voice;Slider speed;TextBlock status;
+ T Get<T>(string id) where T:class{return (T)root.FindName(id);}
+ void ClickOn(string id,Action a){Get<Button>(id).Click+=delegate{a();};}
+ void VisiblePart(string id,bool on){Get<UIElement>(id).Visibility=on?Visibility.Visible:Visibility.Collapsed;}
+ static System.Windows.Media.Brush ColorOf(string s){return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(s);}
+ IntPtr handle;
+ Reader(){
+ Title="轻读";WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanMinimize;
+ Width=754;Height=Math.Min(596,SystemParameters.WorkArea.Height-12);WindowStartupLocation=WindowStartupLocation.CenterScreen;
+ Background=ColorOf("#141518");
+ using(var stream=typeof(Reader).Assembly.GetManifestResourceStream("Fluent.xaml"))root=(Grid)System.Windows.Markup.XamlReader.Load(stream);
+ Content=root;
+ tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(typeof(Reader).Assembly.Location);
+ Icon=Imaging.CreateBitmapSourceFromHIcon(tray.Icon.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+ box=Get<TextBox>("box");key=Get<PasswordBox>("key");speed=Get<Slider>("speed");voice=Get<ComboBox>("voice");status=Get<TextBlock>("status");
+ LoadKey();
+ Get<Grid>("title").MouseLeftButtonDown+=delegate{DragMove();};
+ ClickOn("min",()=>WindowState=WindowState.Minimized);ClickOn("close",Close);
+ ClickOn("pin",()=>{Topmost=!Topmost;Get<TextBlock>("pinLabel").Text=Topmost?"已置顶":"置顶";Get<Button>("pin").Background=ColorOf(Topmost?"#154763":"#282B33");Get<Button>("pin").Foreground=ColorOf(Topmost?"#66D4FF":"#F3F4F6");});
+ foreach(var v in speech.GetInstalledVoices())if(v.Enabled)voice.Items.Add(v.VoiceInfo.Name);
+ local=voice.Items.Count;
+ foreach(string name in new[]{"云希   ·   清朗青年","云健   ·   浑厚有力","云扬   ·   沉稳播报","云夏   ·   活泼少年","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})voice.Items.Add(name);
+ voice.SelectionChanged+=delegate{
+ Stop();status.Text="就绪";bool deep=Cloud&&!EdgeVoice;
+ VisiblePart("credentials",deep);VisiblePart("badge",Cloud);VisiblePart("rate",!Cloud);
+ Get<TextBlock>("provider").Text=deep?"DeepSeek 在线":"微软在线";
+ Get<TextBlock>("note").Text=deep?"文本将上传至 DeepSeek 并计费":EdgeVoice?"普通话男声   ·   朗读内容将发送给微软，无需密钥":"离线模式   ·   文字仅在本机处理";
+ };
+ voice.SelectedIndex=Math.Max(0,voice.Items.IndexOf("Microsoft Huihui Desktop"));
+ ClickOn("preview",()=>ReadText("你好，欢迎使用轻读。午后的阳光穿过树叶，落在翻开的书页上。"));
+ ClickOn("save",SaveKey);ClickOn("forget",ClearKey);
+ ClickOn("play",()=>ReadText(box.Text));ClickOn("paste",()=>Paste(true));ClickOn("stop",Stop);
+ ClickOn("pause",()=>{if(player!=null){paused=!paused;player.Pause(paused);Info(paused?"已暂停":"正在朗读…");}});
+ ClickOn("clear",()=>{box.SelectAll();box.SelectedText="";box.Focus();});
+ Get<Button>("clear").IsEnabled=false;
+ box.TextChanged+=delegate{int n=box.Text.Length;Get<TextBlock>("count").Text=n+" 字符";VisiblePart("hint",n==0);Get<Button>("clear").IsEnabled=n>0;};
+ tray.Text="轻读 · 双击打开";tray.DoubleClick+=delegate{Restore();};
+ tray.ContextMenu=new ContextMenu(new[]{new MenuItem("打开",delegate{Restore();}),new MenuItem("停止",delegate{Stop();}),new MenuItem("退出",delegate{Close();})});
+ StateChanged+=delegate{if(WindowState==WindowState.Minimized){tray.Visible=true;Hide();}};
+ Closed+=delegate{Stop();tray.Dispose();speech.Dispose();};
+ SourceInitialized+=delegate{
+ handle=new WindowInteropHelper(this).Handle;int mode=1,corner=2;
+ DwmSetWindowAttribute(handle,20,ref mode,4);DwmSetWindowAttribute(handle,33,ref corner,4);
+ HwndSource.FromHwnd(handle).AddHook(Hotkey);
+ string bad="";foreach(char c in "QWJ")if(!RegisterHotKey(handle,c,0x4001,c))bad+=" Alt+"+c;
+ Info(loadError!=""?loadError:bad==""?"就绪":"快捷键被占用"+bad);};
+ }
+ IntPtr Hotkey(IntPtr h,int msg,IntPtr wp,IntPtr lp,ref bool handled){
+ if(msg==0x312){int c=wp.ToInt32();if(c=='Q')Selection();if(c=='W')Paste(false);if(c=='J')Stop();handled=true;}return IntPtr.Zero;
+ }
+ void Restore(){Show();WindowState=WindowState.Normal;Activate();box.Focus();}
+ void Info(string s){status.Text=s;if(!IsVisible&&tray.Visible)tray.ShowBalloonTip(2000,"轻读",s,ToolTipIcon.Info);}
+ void Stop(){version++;paused=false;if(worker!=null){try{if(!worker.HasExited)worker.Kill();}catch{}worker=null;}if(client!=null){client.Abort();client=null;}if(player!=null){player.Dispose();player=null;}status.Text="已停止";}
+ void Paste(bool replace){try{string t=Clipboard.GetText();if(replace&&t.Length>0)box.Text=t;ReadText(t);}catch{Info("无法读取剪贴板");}}
+ async void Selection(){
+ if(copying)return;copying=true;
+ try{
+ IntPtr win=GetForegroundWindow();int v=version;
+ for(int i=0;i<100&&(GetAsyncKeyState(18)<0||GetAsyncKeyState(81)<0);i++)await Task.Delay(20);
+ if(win!=GetForegroundWindow()||v!=version||GetAsyncKeyState(18)<0||GetAsyncKeyState(81)<0)return;
+ uint seq=GetClipboardSequenceNumber();SendKeys.SendWait("^c");
+ for(int i=0;i<30;i++){await Task.Delay(40);if(version!=v)return;if(seq!=GetClipboardSequenceNumber()&&Clipboard.ContainsText()){Paste(false);return;}}
+ Info("未复制到选区，请手动复制后按 Alt+W");
+ }catch{Info("请复制后按 Alt+W");}finally{copying=false;}
+ }
+ async void ReadText(string t){
+ Stop();int v=version;
+ try{
+ if(string.IsNullOrWhiteSpace(t)){Info("请先选中或粘贴文字");return;}
+ if(!Cloud){await Offline(t,v,(string)voice.SelectedItem,(int)speed.Value);return;}
+ if(EdgeVoice){await MicrosoftVoice(t,v);return;}if(key.Password.Trim()==""){Info("请先输入 DeepSeek API Key");return;}
+ string token=key.Password.Trim(),voiceId=voice.SelectedIndex==local+voices.Length?"stella":"tide";
+ using(var output=new PcmOutput()){
+ player=output;
+ for(int i=0;i<t.Length;){
+ int n=Math.Min(1200,t.Length-i);
+ if(i+n<t.Length){int j=t.LastIndexOfAny("。！？；\n.!?".ToCharArray(),i+n-1,n);if(j>i+300)n=j-i+1;if(char.IsHighSurrogate(t[i+n-1]))n--;}
+ string part=t.Substring(i,n);i+=n;if(string.IsNullOrWhiteSpace(part))continue;
+ if(i==n)Info("正在连接 DeepSeek…");
+ var json=new JavaScriptSerializer().Serialize(new{text=part,voice_id=voiceId,format="pcm"});
+ var req=WebRequest.CreateHttp("https://api.deepseek.com/v1/tools/tts");
+ client=req;req.Method="POST";req.ContentType="application/json";req.AllowAutoRedirect=false;
+ req.Headers["Authorization"]="Bearer "+token;
+ byte[] body=Encoding.UTF8.GetBytes(json);req.ContentLength=body.Length;
+ using(var upload=await req.GetRequestStreamAsync())await upload.WriteAsync(body,0,body.Length);
+ if(v!=version)return;
+ using(var response=(HttpWebResponse)await req.GetResponseAsync()){
+ if(v!=version)return;
+ if(response.StatusCode!=HttpStatusCode.OK||response.ContentType.Contains("json")||response.ContentType.StartsWith("text/"))throw new IOException("未收到音频");
+ using(var stream=response.GetResponseStream()){
+ await Pump(stream,output,v);
+ if(v!=version)return;
+ }}
+ client=null;
+ }
+ while(output.Pending()>0){await Task.Delay(25);if(v!=version)return;}
+ Info("朗读完毕");
+ }
+ }catch(Exception ex){if(v==version)Info("朗读失败 · "+ex.Message);}
+ finally{if(v==version){client=null;player=null;}}
+ }
+ async Task Offline(string text,int v,string name,int rate){
+ Info("正在生成语音…");
+ using(var output=new PcmOutput()){
+ player=output;
+ bool audible=false;
+ for(int i=0;i<text.Length;){
+ int n=Math.Min(100,text.Length-i);
+ if(i+n<text.Length){
+ int j=text.LastIndexOfAny("。！？；\n.!?，,".ToCharArray(),i+n-1,n);
+ if(j>i+15)n=j-i+1;
+ if(char.IsHighSurrogate(text[i+n-1]))n--;
+ }
+ string part=text.Substring(i,n);i+=n;
+ if(string.IsNullOrWhiteSpace(part))continue;
+ byte[] data=await Task.Run(()=>{
+ using(var synth=new SpeechSynthesizer())
+ using(var ms=new MemoryStream()){
+ synth.SelectVoice(name);synth.Rate=rate;synth.Volume=100;
+ synth.SetOutputToAudioStream(ms,new System.Speech.AudioFormat.SpeechAudioFormatInfo(24000,System.Speech.AudioFormat.AudioBitsPerSample.Sixteen,System.Speech.AudioFormat.AudioChannel.Mono));
+ synth.Speak(part);return ms.ToArray();
+ }
+ });
+ if(v!=version)return;
+ for(int k=0;k+1<data.Length;k+=2)if(Math.Abs((int)BitConverter.ToInt16(data,k))>64){audible=true;break;}
+ if(data.Length==0)continue;
+ using(var stream=new MemoryStream(data))await Pump(stream,output,v);
+ if(v!=version)return;
+ }
+ while(output.Pending()>0){await Task.Delay(30);if(v!=version)return;}
+ Info(audible?"朗读完毕":"未生成有效声音，请检查文字和语音语言是否匹配");
+ }
+ }
+ async Task Pump(Stream stream,PcmOutput output,int v){
+ byte[] buffer=new byte[4800];int used=0;bool started=false;
+ while(v==version){
+ int n=await stream.ReadAsync(buffer,used,buffer.Length-used);
+ if(v!=version)return;
+ used+=n;
+ if(used==buffer.Length||n==0){
+ if((used&1)!=0||(!started&&used==0))throw new IOException("音频为空或不完整");
+ if(used>0){
+ while(output.Pending()>=150){await Task.Delay(30);if(v!=version)return;}
+ output.Write(buffer,used);used=0;
+ if(!started){started=true;status.Text=paused?"已暂停":"正在朗读…  ·  "+(string)voice.SelectedItem;}
+ }
+ if(n==0)return;
+ }
+ }
+ }
+ [STAThread] static void Main(string[] args){
+ ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+ try{var app=new Application();if(args.Length==1&&args[0]=="--preview")keyFile=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".bin");var f=new Reader();
+ if(args.Length==1&&args[0]=="--preview"){f.PreviewTest();return;}
+ app.Run(f);}catch(Exception ex){if(args.Length>0)File.WriteAllText("failure.log",ex.ToString());else MessageBox.Show(ex.ToString());}
+ }}sealed class PcmOutput : IDisposable {
+ [StructLayout(LayoutKind.Sequential,Pack=2)]
+ struct Format {public ushort tag,channels;public uint hz,bytes;public ushort align,bits,extra;}
+ [StructLayout(LayoutKind.Sequential)]
+ struct Header {public IntPtr data;public uint length,recorded;public IntPtr user;public uint flags,loops;public IntPtr next,reserved;}
+ [DllImport("winmm.dll")] static extern int waveOutOpen(out IntPtr h,uint device,ref Format f,IntPtr callback,IntPtr user,uint flags);
+ [DllImport("winmm.dll")] static extern int waveOutPrepareHeader(IntPtr h,IntPtr p,int size);
+ [DllImport("winmm.dll")] static extern int waveOutWrite(IntPtr h,IntPtr p,int size);
+ [DllImport("winmm.dll")] static extern int waveOutUnprepareHeader(IntPtr h,IntPtr p,int size);
+ [DllImport("winmm.dll")] static extern int waveOutReset(IntPtr h);
+ [DllImport("winmm.dll")] static extern int waveOutClose(IntPtr h);
+ IntPtr handle;
+ readonly System.Collections.Generic.Queue<IntPtr> queue=new System.Collections.Generic.Queue<IntPtr>();
+ static readonly int size=Marshal.SizeOf(typeof(Header)),offset=Marshal.OffsetOf(typeof(Header),"flags").ToInt32();
+ static void Check(int code){if(code!=0)throw new IOException("音频设备错误 "+code);}
+ public PcmOutput(){
+ var f=new Format{tag=1,channels=1,hz=24000,bytes=48000,align=2,bits=16};
+ Check(waveOutOpen(out handle,uint.MaxValue,ref f,IntPtr.Zero,IntPtr.Zero,0));
+ }
+ [DllImport("winmm.dll")] static extern int waveOutPause(IntPtr h);
+ [DllImport("winmm.dll")] static extern int waveOutRestart(IntPtr h);
+ public void Pause(bool pause){Check(pause?waveOutPause(handle):waveOutRestart(handle));}
+ public int Pending(){
+ while(queue.Count>0&&(Marshal.ReadInt32(queue.Peek(),offset)&1)!=0){
+ Check(waveOutUnprepareHeader(handle,queue.Peek(),size));Marshal.FreeHGlobal(queue.Dequeue());
+ }
+ return queue.Count;
+ }
+ public void Write(byte[] b,int count){
+ if(handle==IntPtr.Zero)throw new OperationCanceledException();
+ IntPtr p=Marshal.AllocHGlobal(size+count);
+ var hdr=new Header{data=p+size,length=(uint)count};
+ Marshal.StructureToPtr(hdr,p,false);Marshal.Copy(b,0,hdr.data,count);
+ int result=waveOutPrepareHeader(handle,p,size);
+ if(result==0){
+ result=waveOutWrite(handle,p,size);
+ if(result==0){queue.Enqueue(p);return;}
+ waveOutUnprepareHeader(handle,p,size);
+ }
+ Marshal.FreeHGlobal(p);Check(result);
+ }
+ public void Dispose(){
+ if(handle==IntPtr.Zero)return;
+ waveOutReset(handle);
+ while(queue.Count>0){var p=queue.Dequeue();if(waveOutUnprepareHeader(handle,p,size)==0)Marshal.FreeHGlobal(p);}
+ waveOutClose(handle);handle=IntPtr.Zero;
+ }
+}
+
+
+
+
+
+
+
+
+
+
+

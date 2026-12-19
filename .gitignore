@@ -1,0 +1,14 @@
+*.exe
+*.bin
+*.log
+*.tmp
+*.zip
+.env*
+__pycache__/
+.venv/
+offline.png
+online.png
+scroll.png
+fluent100.png
+fluent150.png
+fluent200.png
