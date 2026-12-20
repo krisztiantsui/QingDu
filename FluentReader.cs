@@ -78,7 +78,10 @@ partial class Reader:Window {
  voice.Items.Clear();ordered.Clear();
  foreach(string id in pinned)
  for(int i=0;i<catalog.Count;i++)if(VoiceId(i)==id){ordered.Add(i);voice.Items.Add("★  "+catalog[i]);}
- for(int i=0;i<catalog.Count;i++)if(!pinned.Contains(VoiceId(i))){ordered.Add(i);voice.Items.Add(catalog[i]);}
+ for(int pos=0;pos<catalog.Count;pos++){
+ int i=pos<voices.Length?local+pos:pos<local+voices.Length?pos-voices.Length:pos;
+ if(!pinned.Contains(VoiceId(i))){ordered.Add(i);voice.Items.Add(catalog[i]);}
+ }
  voice.SelectedIndex=ordered.IndexOf(selected);
  }finally{sortingVoices=false;}
  RefreshPin();
@@ -120,7 +123,7 @@ partial class Reader:Window {
  try{File.Delete(keyFile);File.Delete(keyFile+".tmp");key.Clear();Info("已清除本机保存的密钥");}
  catch{Info("清除失败，请检查文件权限");}
  }
- string[] voices={"zh-CN-YunxiNeural","zh-CN-YunjianNeural","zh-CN-YunyangNeural","zh-CN-YunxiaNeural"};
+ string[] voices={"zh-CN-YunyangNeural","zh-CN-YunxiNeural","zh-CN-YunxiaNeural","zh-CN-YunjianNeural"};
  bool EdgeVoice{get{return Cloud&&VoiceIndex<local+voices.Length;}}
  System.Diagnostics.Process worker;
  async Task MicrosoftVoice(string text,int v,PcmOutput output){
@@ -164,7 +167,7 @@ partial class Reader:Window {
  ClickOn("pin",()=>{Topmost=!Topmost;Get<TextBlock>("pinLabel").Text=Topmost?"已置顶":"置顶";Get<Button>("pin").Background=ColorOf(Topmost?"#154763":"#282B33");Get<Button>("pin").Foreground=ColorOf(Topmost?"#66D4FF":"#F3F4F6");});
  foreach(var v in speech.GetInstalledVoices())if(v.Enabled)catalog.Add(v.VoiceInfo.Name);
  local=catalog.Count;
- foreach(string name in new[]{"云希   ·   清朗青年","云健   ·   浑厚有力","云扬   ·   沉稳播报","云夏   ·   活泼少年","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})catalog.Add(name);
+ foreach(string name in new[]{"云扬   ·   沉稳播报","云希   ·   清朗青年","云夏   ·   活泼少年","云健   ·   浑厚有力","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})catalog.Add(name);
  LoadPins();
  int initial=Math.Max(0,catalog.IndexOf("Microsoft Huihui Desktop"));
  SortVoices(initial);
