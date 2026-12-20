@@ -1,12 +1,29 @@
 const $=id=>document.getElementById(id),invoke=qd.invoke
-const statusText=t=>{$('status').textContent=t}
-const report=e=>statusText(e.message||String(e))
+function statusText(t,state){
+ const el=$('status')
+ el.textContent=t
+ el.dataset.state=state||(paused?'paused':player?'playing':'ready')
+}
+const report=e=>statusText(e.message||String(e),'error')
+function applyTheme({mode,night,glass}){
+ document.documentElement.dataset.theme=night?'dark':'light'
+ document.documentElement.dataset.glass=String(glass)
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))
+}
+invoke('appearance').then(applyTheme).catch(report)
+for(const b of document.querySelectorAll('[data-mode]')){
+ b.onclick=()=>invoke('appearance',b.dataset.mode).then(applyTheme).catch(report)
+}
+function selectText(id){
+ for(const name of ['src','dst'])$(name).setAttribute('aria-pressed',name===id)
+}
 const button=(id,fn)=>$(id).onclick=()=>Promise.resolve().then(fn).catch(report)
 const names={Yunyang:'云扬　·　沉稳播报',Yunxi:'云希　·　清朗青年',Yunxia:'云夏　·　活泼少年',Yunjian:'云健　·　浑厚有力',system:'系统中文语音　·　离线',stella:'DeepSeek　·　海星',tide:'DeepSeek　·　暗潮'}
 let pins=[],version=0,paused=false,player=null,cancel=null,remaining='',source='',dest=''
 try{pins=JSON.parse(localStorage.pins||'[]').filter(v=>Object.hasOwn(names,v))}catch{pins=[]}
 const voice=$('voice'),box=$('box')
 function layout(v){
+ $('currentVoice').textContent=names[v]
  const selected=pins.includes(v),local=v==='system',deep=['stella','tide'].includes(v)
  $('star').textContent=selected?'★ 已置顶':'☆ 置顶';$('star').classList.toggle('on',selected)
  $('keys').hidden=!deep;$('speed').hidden=!local;$('badge').hidden=local
@@ -22,8 +39,12 @@ list()
 button('star',()=>{const v=voice.value;pins=pins.includes(v)?pins.filter(i=>i!==v):[v,...pins];localStorage.pins=JSON.stringify(pins);list(v)})
 voice.onchange=()=>{stop();layout(voice.value)}
 $('rate').oninput=()=>$('mult').textContent=$('rate').value+'×'
-button('pin',async()=>{const active=!$('pin').classList.contains('on');await invoke('pin',active);$('pin').classList.toggle('on',active);$('pin').textContent=active?'已置顶':'置顶'})
-box.oninput=()=>$('count').textContent=box.value.length+' 字符'
+button('pin',async()=>{const active=!$('pin').classList.contains('on');await invoke('pin',active);$('pin').classList.toggle('on',active);$('pin').title=active?'取消置顶':'置顶';$('pin').setAttribute('aria-pressed',active)})
+box.oninput=()=>{
+ $('count').textContent=box.value.length+' 字符'
+ $('clear').disabled=!box.value&&!source&&!dest
+ selectText(dest&&box.value===dest?'dst':source&&box.value===source?'src':'')
+}
 function put(s){box.value=s;box.oninput()}
 button('clear',()=>{source=dest='';$('src').hidden=$('dst').hidden=true;put('');box.focus()})
 button('save',async()=>{await invoke('save',$('key').value);$('key').value='';$('key').placeholder='已加密保存';statusText('密钥已保存')})
@@ -68,7 +89,7 @@ async function read(text){
   }
   const t=text.slice(start,start+n)
   if(/[\p{L}\p{N}]/u.test(t)){
-   statusText('正在合成　'+(start+1)+' / '+text.length)
+   statusText('正在合成　'+(start+1)+' / '+text.length,'playing')
    let audio=t
    if(!local)for(let i=0;i<3;i++){
     try{audio=await invoke('synth',{text:t,voice:v,key});break}
@@ -76,7 +97,7 @@ async function read(text){
    }
    while(paused&&id===version)await delay(100)
    if(id!==version)return
-   statusText('正在朗读　'+(start+1)+' / '+text.length)
+   statusText('正在朗读　'+(start+1)+' / '+text.length,'playing')
    await playPart(audio,local,id)
   }
   start+=n
@@ -90,14 +111,14 @@ button('stop',stop);button('play',()=>read(box.value))
 button('sample',()=>read('你好，欢迎使用轻读。午后的阳光穿过树叶，落在翻开的书页上。'))
 button('paste',async()=>{const text=await invoke('clip');if(text.trim()){put(text);read(text)}else statusText('剪贴板中没有文字')})
 async function capture(translate){
- statusText('框选文字，按 Esc 取消')
+ statusText('框选文字，按 Esc 取消','playing')
  const value=await invoke('capture')
  if(!value)return statusText('已取消或没有识别到文字')
  source=value;dest='';put(value);$('src').hidden=false;$('dst').hidden=true;statusText('识别完成')
- if(translate){statusText('正在翻译…');dest=await invoke('translate',value);if(dest){$('dst').hidden=false;if(box.value===value)put(dest)}statusText(dest?'翻译完成':'已保留原文')}
+ if(translate){statusText('正在翻译…','playing');dest=await invoke('translate',value);if(dest){$('dst').hidden=false;if(box.value===value)put(dest)}statusText(dest?'翻译完成':'已保留原文')}
 }
 button('ocr',()=>capture(false));button('translate',()=>capture(true));button('src',()=>put(source));button('dst',()=>put(dest))
-qd.listen((name,arg)=>{if(name==='read')read(arg);if(name==='stop')stop();if(name==='ocr'||name==='translate')capture(name==='translate').catch(report);if(name==='error')statusText(arg)})
+qd.listen((name,arg)=>{if(name==='read')read(arg);if(name==='stop')stop();if(name==='ocr'||name==='translate')capture(name==='translate').catch(report);if(name==='error')statusText(arg,'error');if(name==='appearance')applyTheme(arg)})
 
 function settings(open){
  $('panel').hidden=!open
@@ -108,3 +129,9 @@ button('gear',()=>settings($('panel').hidden))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')settings(false)})
 invoke('hidePref').then(on=>$('hide').checked=on).catch(report)
 $('hide').onchange=()=>invoke('hidePref',$('hide').checked).catch(e=>{$('hide').checked=!$('hide').checked;report(e)})
+
+
+const help=$('shortcuts')
+help.onclick=()=>help.setAttribute('aria-expanded',help.getAttribute('aria-expanded')!=='true')
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.help'))help.setAttribute('aria-expanded',false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){help.setAttribute('aria-expanded',false);help.blur()}})

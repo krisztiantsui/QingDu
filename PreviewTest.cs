@@ -5,13 +5,47 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.IO;
 partial class Reader{
- void Shot(string label,double scale){
- var size=new Size(754,596);root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
+ void Shot(string label,double scale,double width=754,double height=596){
+ FitLayout(width,height);
+ var size=new Size(width,height);root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
  var pic=new RenderTargetBitmap((int)Math.Ceiling(size.Width*scale),(int)Math.Ceiling(size.Height*scale),96*scale,96*scale,PixelFormats.Pbgra32);
  pic.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(pic));
  using(var file=File.Create(label+".png"))encoder.Save(file);
  }
  void Tap(string id){Get<Button>(id).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+ void CheckAppearance(){
+     Tap("settings");
+     var oldVoice=voice.SelectedItem;
+     voice.SelectedItem=catalog[local+4];
+     VisiblePart("resume",true);
+     foreach(string mode in Themes){
+         Tap("theme"+mode);
+         if(appearance!=mode)throw new Exception("theme switch");
+         foreach(double scale in new[]{1.25,1.5,2.0}){
+             Shot("compact"+mode+(int)(100*scale),scale,680,512);
+             if(box.ActualHeight<48)throw new Exception("editor height");
+             foreach(var row in new[]{
+                 "shortcuts settings pin min close","voice voicePin preview badge",
+                 "themeSystem themeLight themeDark","ocr translate original translated count clear",
+                 "key save forget note","play paste pause stop","status resume"}){
+                 double last=0;
+                 foreach(string id in row.Split(' ')){
+                     var c=Get<FrameworkElement>(id);
+                     var left=c.TranslatePoint(new Point(),root).X;
+                     if(left<last-.5||left+c.ActualWidth>680.5||c.ActualHeight<1)
+                         throw new Exception("layout: "+id);
+                     last=left+c.ActualWidth;
+                 }
+             }
+         }
+     }
+     VisiblePart("resume",false);
+     voice.SelectedItem=oldVoice;
+     Tap("themeLight");Shot("light",1);
+     Tap("themeDark");Shot("dark",1);
+     Tap("themeSystem");
+     Tap("settings");
+ }
  void PreviewTest(){
  string[] expectedVoices={"云扬","云希","云夏","云健"};
  for(int i=0;i<4;i++)if(!catalog[ordered[i]].StartsWith(expectedVoices[i]))throw new Exception("voice order");
@@ -21,6 +55,7 @@ partial class Reader{
  Shot("pinned",1);Tap("settings");
  VisiblePart("original",true);VisiblePart("translated",true);Tap("pin");
  box.Text="Windows 11 · 轻读";Shot("toolbar",1);Shot("toolbar150",1.5);
+ CheckAppearance();
  Tap("pin");box.Clear();VisiblePart("original",false);VisiblePart("translated",false);
  voice.SelectedItem=catalog[local+5];Tap("voicePin");
  LoadPins();SortVoices(0);voice.SelectedIndex=StartupIndex(0);

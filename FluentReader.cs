@@ -69,8 +69,7 @@ partial class Reader:Window {
  var button=Get<Button>("voicePin");
  button.Content=active?"★ 已置顶":"☆ 置顶";
  button.ToolTip=active?"取消当前音色置顶":"将当前音色移到列表顶部";
- button.Foreground=ColorOf(active?"#38BDF8":"#F3F4F6");
- button.Background=ColorOf(active?"#154763":"#282B33");
+ Highlight(button,active);
  }
  void SortVoices(int selected){
  sortingVoices=true;
@@ -150,25 +149,189 @@ partial class Reader:Window {
  T Get<T>(string id) where T:class{return (T)root.FindName(id);}
  void ClickOn(string id,Action a){Get<Button>(id).Click+=delegate{a();};}
  void VisiblePart(string id,bool on){Get<UIElement>(id).Visibility=on?Visibility.Visible:Visibility.Collapsed;}
- static System.Windows.Media.Brush ColorOf(string s){return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(s);}
+
+ const string Personalize=@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+ const int ImmersiveDark=20, BackdropType=38, MainWindowMaterial=2, NoMaterial=1;
+ [DllImport("dwmapi.dll")] static extern int DwmIsCompositionEnabled(out bool enabled);
+ [DllImport("ntdll.dll")] static extern int RtlGetVersion(ref OsVersion data);
+ [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+ struct OsVersion {
+     public int Size,Major,Minor,Build,Platform;
+     [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string ServicePack;
+ }
+ string appearance="System";
+ bool night, glass;
+ static readonly string[] Themes={"System","Light","Dark"};
+
+ static bool PersonalFlag(string name, bool fallback){
+     try {
+         using(var k=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Personalize))
+             return k==null?fallback:Convert.ToInt32(k.GetValue(name,fallback?1:0))!=0;
+     } catch {return fallback;}
+ }
+ bool TryMica(){
+     if(handle==IntPtr.Zero)return false;
+     try {
+         int mode=night?1:0;
+         var os=new OsVersion{Size=Marshal.SizeOf(typeof(OsVersion))};
+         bool composition;
+         if(DwmSetWindowAttribute(handle,ImmersiveDark,ref mode,4)!=0 ||
+            RtlGetVersion(ref os)!=0 || os.Build<22621 ||
+            !PersonalFlag("EnableTransparency",false) || SystemParameters.HighContrast ||
+            DwmIsCompositionEnabled(out composition)!=0 || !composition)return false;
+         int material=MainWindowMaterial;
+         return DwmSetWindowAttribute(handle,BackdropType,ref material,4)==0;
+     } catch {return false;}
+ }
+ void SetMaterial(){
+     bool use=TryMica();
+     var target=handle==IntPtr.Zero?null:HwndSource.FromHwnd(handle).CompositionTarget;
+     if(use&&target!=null){
+         try {
+             System.Windows.Shell.WindowChrome.SetWindowChrome(this,new System.Windows.Shell.WindowChrome{
+                 CaptionHeight=0,ResizeBorderThickness=new Thickness(0),
+                 GlassFrameThickness=new Thickness(-1),UseAeroCaptionButtons=false
+             });
+             target.BackgroundColor=System.Windows.Media.Colors.Transparent;
+             Background=System.Windows.Media.Brushes.Transparent;
+             root.Background=System.Windows.Media.Brushes.Transparent;
+             glass=true;
+         } catch {use=false;}
+     }
+     if(!use||target==null){
+         if(handle!=IntPtr.Zero){
+             try{
+                 int material=NoMaterial;
+                 DwmSetWindowAttribute(handle,BackdropType,ref material,4);
+                 System.Windows.Shell.WindowChrome.SetWindowChrome(this,null);
+             }catch{}
+         }
+         glass=false;
+         Background=(System.Windows.Media.Brush)root.FindResource("CanvasBrush");
+         root.SetResourceReference(Panel.BackgroundProperty,"CanvasBrush");
+     }
+     root.Resources["CardBrush"]=root.FindResource(glass?"GlassBrush":"SurfaceBrush");
+ }
+ void ApplyTheme(bool animate){
+     night=appearance=="Dark"||(appearance=="System"&&!PersonalFlag("AppsUseLightTheme",true));
+     var dictionaries=root.Resources.MergedDictionaries;
+     var palette=(ResourceDictionary)root.Resources[night?"DarkPalette":"LightPalette"];
+     if(!dictionaries.Contains(palette)){
+         dictionaries.Clear();
+         dictionaries.Add(palette);
+         if(animate)FadeIn(root,.8);
+     }
+     SetMaterial();
+     foreach(var name in Themes)Highlight(Get<Button>("theme"+name),appearance==name,true);
+ }
+ void FadeIn(UIElement panel,double start){
+     if(!testing&&IsVisible&&SystemParameters.ClientAreaAnimation){
+         panel.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(
+             start,1,TimeSpan.FromMilliseconds(165)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
+     }
+ }
+ void Highlight(Button button,bool active,bool segment=false){
+     button.SetResourceReference(Control.ForegroundProperty,active?"LinkBrush":"InkBrush");
+     if(active)button.SetResourceReference(Control.BackgroundProperty,segment?"SelectedBrush":"ActiveBrush");
+     else button.ClearValue(Control.BackgroundProperty);
+     if(!active&&!segment&&button!=Get<Button>("voicePin"))button.Background=System.Windows.Media.Brushes.Transparent;
+     System.Windows.Automation.AutomationProperties.SetItemStatus(button,active?"已选中":"未选中");
+ }
+ void SystemChanged(object sender,Microsoft.Win32.UserPreferenceChangedEventArgs args){
+     if(!closing&&!Dispatcher.HasShutdownStarted)
+         Dispatcher.BeginInvoke(new Action(()=>{if(!closing)ApplyTheme(true);}));
+ }
+ readonly System.Collections.Generic.Dictionary<string,Thickness> regularSpacing =
+     new System.Collections.Generic.Dictionary<string,Thickness>();
+ bool compact;
+ void FitLayout(double width,double height){
+     var layout=Get<Grid>("layout");
+     double zoom=Math.Min(1,Math.Min(width/680,height/500));
+     if(zoom<=0)return;
+     layout.LayoutTransform=zoom<1?new System.Windows.Media.ScaleTransform(zoom,zoom):
+         System.Windows.Media.Transform.Identity;
+     if(compact==(height<570))return;
+     compact=height<570;
+     layout.RowDefinitions[0].Height=new GridLength(compact?53:68);
+     layout.RowDefinitions[4].Height=new GridLength(compact?38:46);
+     foreach(var id in regularSpacing.Keys)
+         root.Resources[id]=compact?root.Resources[id+"Compact"]:regularSpacing[id];
+ }
+ void SetupAppearance(){
+     foreach(string id in new[]{"SpaceCard","SpaceText","SpaceRowBelow","SpaceEditor","SpaceToolbar","SpaceNote","SpacePassword"})
+         regularSpacing[id]=(Thickness)root.Resources[id];
+     FitLayout(Width,Height);
+     SizeChanged+=delegate{FitLayout(ActualWidth,ActualHeight);};
+     if(!testing){
+         try{using(var prefs=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Preferences)){
+             var saved=prefs==null?null:prefs.GetValue("Appearance") as string;
+             if(Array.IndexOf(Themes,saved)>=0)appearance=saved;
+         }}catch{appearance="System";}
+     }
+     foreach(var name in Themes){
+         ClickOn("theme"+name,()=>{
+             appearance=name;
+             ApplyTheme(true);
+             if(!testing)try{
+                 using(var prefs=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Preferences))
+                     prefs.SetValue("Appearance",appearance);
+             }catch{Info("无法保存外观主题");}
+         });
+     }
+     ApplyTheme(false);
+     Microsoft.Win32.SystemEvents.UserPreferenceChanged+=SystemChanged;
+     Closed+=delegate{Microsoft.Win32.SystemEvents.UserPreferenceChanged-=SystemChanged;};
+     var helpTimer=new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromSeconds(6) };
+     helpTimer.Tick+=delegate{
+         helpTimer.Stop();
+         ((ToolTip)Get<Button>("shortcuts").ToolTip).IsOpen=false;
+     };
+     ClickOn("shortcuts",()=>{
+         var tip=(ToolTip)Get<Button>("shortcuts").ToolTip;
+         tip.PlacementTarget=Get<Button>("shortcuts");
+         helpTimer.Stop();
+         tip.IsOpen=true;
+         helpTimer.Start();
+     });
+     box.TextChanged+=delegate{RefreshSegment();};
+     ClickOn("original",RefreshSegment);
+     ClickOn("translated",RefreshSegment);
+     var changes=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty,typeof(TextBlock));
+     changes.AddValueChanged(status,StatusColor);
+     Closed+=delegate{changes.RemoveValueChanged(status,StatusColor);};
+     StatusColor(null,EventArgs.Empty);
+ }
+ void RefreshSegment(){
+     bool translatedActive=translated.Length>0&&box.Text.Replace("\r","")==translated.Replace("\r","");
+     Highlight(Get<Button>("original"),!translatedActive,true);
+     Highlight(Get<Button>("translated"),translatedActive,true);
+ }
+ void StatusColor(object sender,EventArgs args){
+     string s=status.Text;
+     bool error=System.Text.RegularExpressions.Regex.IsMatch(s,"失败|无法|中断|未生成|未收到|被占用|未复制|没有识别|没有可朗读");
+     string token=error?"ErrorBrush":paused?"CautionBrush":
+        (player!=null&&s!="朗读完毕")||s.StartsWith("正在")||s.Contains("正在")?"AccentBrush":"GoodBrush";
+     Get<System.Windows.Shapes.Ellipse>("dot").SetResourceReference(System.Windows.Shapes.Shape.FillProperty,token);
+ }
+
  IntPtr handle;
  Reader(){
  Title="轻读";WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanMinimize;
- Width=754;Height=Math.Min(596,SystemParameters.WorkArea.Height-12);WindowStartupLocation=WindowStartupLocation.CenterScreen;
- Background=ColorOf("#141518");
+ Width=Math.Min(754,SystemParameters.WorkArea.Width-12);Height=Math.Min(596,SystemParameters.WorkArea.Height-12);WindowStartupLocation=WindowStartupLocation.CenterScreen;
+
  using(var stream=typeof(Reader).Assembly.GetManifestResourceStream("Fluent.xaml"))root=(Grid)System.Windows.Markup.XamlReader.Load(stream);
  Content=root;
  tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(typeof(Reader).Assembly.Location);
  Icon=Imaging.CreateBitmapSourceFromHIcon(tray.Icon.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
  box=Get<TextBox>("box");key=Get<PasswordBox>("key");speed=Get<Slider>("speed");voice=Get<ComboBox>("voice");status=Get<TextBlock>("status");
- LoadKey();SetupExtras();SetupStartup();
+ LoadKey();SetupExtras();SetupStartup();SetupAppearance();
  Get<Grid>("title").MouseLeftButtonDown+=delegate{DragMove();};
  ClickOn("settings",()=>Settings(Get<Border>("settingsPanel").Visibility!=Visibility.Visible));
  PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
  if(e.Key==System.Windows.Input.Key.Escape&&Get<Border>("settingsPanel").IsVisible&&!voice.IsDropDownOpen){Settings(false);e.Handled=true;}
  };
  ClickOn("min",()=>WindowState=WindowState.Minimized);ClickOn("close",Close);
- ClickOn("pin",()=>{Topmost=!Topmost;Get<Button>("pin").ToolTip=Topmost?"取消置顶":"窗口置顶";Get<Button>("pin").Background=ColorOf(Topmost?"#154763":"Transparent");Get<Button>("pin").Foreground=ColorOf(Topmost?"#66D4FF":"#F3F4F6");});
+ ClickOn("pin",()=>{Topmost=!Topmost;Get<Button>("pin").ToolTip=Topmost?"取消置顶":"窗口置顶";Highlight(Get<Button>("pin"),Topmost);});
  foreach(var v in speech.GetInstalledVoices())if(v.Enabled)catalog.Add(v.VoiceInfo.Name);
  local=catalog.Count;
  foreach(string name in new[]{"云扬   ·   沉稳播报","云希   ·   清朗青年","云夏   ·   活泼少年","云健   ·   浑厚有力","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})catalog.Add(name);
@@ -180,6 +343,7 @@ partial class Reader:Window {
  voice.SelectionChanged+=delegate{
  if(sortingVoices||VoiceIndex<0)return;
  RefreshPin();
+ Get<TextBlock>("currentVoice").Text=CurrentVoice;
  Stop();status.Text="就绪";bool deep=Cloud&&!EdgeVoice;
  VisiblePart("credentials",deep);VisiblePart("badge",Cloud);VisiblePart("rate",!Cloud);
  Get<TextBlock>("provider").Text=deep?"DeepSeek 在线":"微软在线";
@@ -203,8 +367,10 @@ partial class Reader:Window {
  Application.Current.SessionEnding+=delegate{quit=true;};
  Closed+=delegate{Stop();tray.Dispose();speech.Dispose();};
  SourceInitialized+=delegate{
- handle=new WindowInteropHelper(this).Handle;int mode=1,corner=2;
- DwmSetWindowAttribute(handle,20,ref mode,4);DwmSetWindowAttribute(handle,33,ref corner,4);
+ handle=new WindowInteropHelper(this).Handle;int corner=2;
+ try{DwmSetWindowAttribute(handle,33,ref corner,4);}catch{}
+ SetMaterial();
+ if(testing)return;
  HwndSource.FromHwnd(handle).AddHook(Hotkey);
  string bad="";foreach(char c in "QWJOT"+(char)F4Key)if(!BindKey(c))bad+=c;
  if(bad.Length>0){
@@ -226,8 +392,8 @@ partial class Reader:Window {
  static bool testing;
  void Settings(bool open){
  VisiblePart("settingsPanel",open);
- Get<Button>("settings").Background=ColorOf(open?"#154763":"Transparent");
- Get<Button>("settings").Foreground=ColorOf(open?"#66D4FF":"#F3F4F6");
+ Highlight(Get<Button>("settings"),open);
+ if(open)FadeIn(Get<Border>("settingsPanel"),0);
  if(!open&&IsVisible)box.Focus();
  }
  const string Preferences=@"Software\QingDu";

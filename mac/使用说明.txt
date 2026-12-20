@@ -1,4 +1,4 @@
-轻读 1.4.0 · macOS 测试版
+轻读 1.5.0 · macOS 测试版
 
 适用于 macOS 13 及以上。M 系列芯片选 Apple-Silicon，Intel 处理器选 Intel。
 解压后把「轻读.app」移入应用程序文件夹。未使用 Apple Developer ID 签名，也未公证，macOS 安全策略可能阻止打开。本版本由 Windows 跨平台打包，尚未在 Mac 实机运行验证。

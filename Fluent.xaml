@@ -1,62 +1,589 @@
-﻿<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="#141518" TextElement.Foreground="#F3F4F6" TextElement.FontFamily="Microsoft YaHei UI" TextElement.FontSize="14" UseLayoutRounding="True">
-<Grid.Resources>
-<Style TargetType="Slider"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
-<Grid Height="22" Background="Transparent"><Border Height="4" CornerRadius="2" Background="#414753"/>
-<Track Name="PART_Track" VerticalAlignment="Center">
-<Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge"><RepeatButton.Template><ControlTemplate><Border Background="#38BDF8" Height="4" CornerRadius="2"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
-<Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge"><RepeatButton.Template><ControlTemplate><Border Background="Transparent" Height="16"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
-<Track.Thumb><Thumb Width="18" Height="18"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Name="knob" Stroke="#374450" StrokeThickness="3" Fill="#38BDF8"/><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="knob" Property="StrokeThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-</Track></Grid></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="Button">
-<Setter Property="Foreground" Value="#F3F4F6"/><Setter Property="Background" Value="#282B33"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,0"/><Setter Property="Height" Value="36"/>
-<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-<Border Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-<ControlTemplate.Triggers>
-<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#323640"/></Trigger>
-<MultiTrigger><MultiTrigger.Conditions><Condition Property="Tag" Value="main"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions><Setter TargetName="b" Property="Background" Value="#56CCF2"/></MultiTrigger><MultiTrigger><MultiTrigger.Conditions><Condition Property="Tag" Value="stop"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions><Setter TargetName="b" Property="Background" Value="#593037"/></MultiTrigger><MultiTrigger><MultiTrigger.Conditions><Condition Property="Tag" Value="close"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions><Setter TargetName="b" Property="Background" Value="#AA303C"/></MultiTrigger>
-<Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value=".68"/></Trigger>
-<Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#6B7280"/></Trigger>
-</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="ScrollBar"><Setter Property="Width" Value="12"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-<Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
-<Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
-<Track.Thumb><Thumb MinHeight="24"><Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Border Name="bar" Width="6" CornerRadius="3" Background="#805D6471"/></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bar" Property="Background" Value="#949BA8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-</Track></ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#F3F4F6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border Name="row" Background="Transparent" Padding="10,8" CornerRadius="5"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="row" Property="Background" Value="#233E51"/></Trigger><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="row" Property="Background" Value="#323640"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="ComboBox"><Setter Property="Foreground" Value="#F3F4F6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid>
-<ToggleButton ClickMode="Press" Focusable="False" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Name="face" CornerRadius="6" Background="#181A1F" BorderThickness="1" BorderBrush="#343841"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" Stroke="#C3C9D3" StrokeThickness="1.5" Data="M0,0 L5,5 10,0"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="face" Property="Background" Value="#282B33"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="face" Property="BorderBrush" Value="#38BDF8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template></ToggleButton>
-<ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,32,0"/>
-<Popup Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" IsOpen="{TemplateBinding IsDropDownOpen}"><Border Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="300" Background="#1E2025" TextElement.Foreground="#F3F4F6" BorderBrush="#383C45" BorderThickness="1" Padding="4" CornerRadius="8"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup>
-</Grid></ControlTemplate></Setter.Value></Setter></Style>
-<Style x:Key="card" TargetType="Border"><Setter Property="Background" Value="#1E2025"/><Setter Property="CornerRadius" Value="10"/><Setter Property="BorderBrush" Value="#2C2F36"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="18,15"/></Style>
-</Grid.Resources>
-<Grid Margin="22,0"><Grid.RowDefinitions><RowDefinition Height="68"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="50"/><RowDefinition Height="46"/></Grid.RowDefinitions>
-<Grid Name="title" Background="Transparent">
-<StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Path Stroke="#38BDF8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="3.4" Data="M2,11 v6 M8,6 v16 M14,1 v26 M20,7 v14 M26,11 v6" VerticalAlignment="Center"/><TextBlock FontWeight="Bold" FontSize="21" Margin="11,0,19,0">轻读</TextBlock>
-<Border Background="#24262C" BorderBrush="#383B43" BorderThickness="1,1,1,2" CornerRadius="6" Padding="7,3" VerticalAlignment="Center"><TextBlock FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold">Alt + Q</TextBlock></Border><TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#B5BBC6" Margin="6,0,14,0">选区</TextBlock><Border Background="#24262C" BorderBrush="#383B43" BorderThickness="1,1,1,2" CornerRadius="6" Padding="7,3" VerticalAlignment="Center"><TextBlock FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold">Alt + W</TextBlock></Border><TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#B5BBC6" Margin="6,0,14,0">剪贴板</TextBlock><Border Background="#24262C" BorderBrush="#383B43" BorderThickness="1,1,1,2" CornerRadius="6" Padding="7,3" VerticalAlignment="Center"><TextBlock FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold">Alt + J</TextBlock></Border><TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#B5BBC6" Margin="6,0,14,0">停止</TextBlock><Border Background="#24262C" BorderBrush="#383B43" BorderThickness="1,1,1,2" CornerRadius="6" Padding="7,3" VerticalAlignment="Center" ToolTip="也可按 Alt + O"><TextBlock FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold">F4</TextBlock></Border><TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#B5BBC6" Margin="6,0,0,0">截图识别</TextBlock></StackPanel>
-<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-<Button Name="settings" ToolTip="设置" AutomationProperties.Name="设置" FontFamily="Segoe MDL2 Assets" FontSize="17" Height="34" Width="36" Padding="0" Background="Transparent" Content="&#xE713;" Margin="0,0,4,0"/>
-<Button Name="pin" ToolTip="窗口置顶" AutomationProperties.Name="窗口置顶" FontFamily="Segoe MDL2 Assets" FontSize="16" Height="34" Width="36" Padding="0" Background="Transparent" Content="&#xE718;" Margin="0,0,6,0"/>
-<Button Name="min" Background="Transparent" Width="38" Padding="0" ToolTip="最小化到任务栏"><Path Stroke="#CDD2DD" Data="M0,0 H12" StrokeThickness="1.4"/></Button>
-<Button Name="close" Tag="close" Background="Transparent" Width="38" Padding="0" ToolTip="关闭"><Path Stroke="#CDD2DD" Data="M0,0 L11,11 M11,0 L0,11" StrokeThickness="1.4"/></Button>
-</StackPanel></Grid>
-<Border Name="settingsPanel" Visibility="Collapsed" Grid.Row="1" Style="{StaticResource card}"><StackPanel><DockPanel Margin="0,0,0,14"><TextBlock FontSize="16" FontWeight="Bold" Text="设置"/><StackPanel HorizontalAlignment="Right" Orientation="Horizontal"><CheckBox Name="startup" VerticalAlignment="Center" Cursor="Hand" ToolTip="登录 Windows 后在系统托盘启动轻读" AutomationProperties.Name="开机启动"><CheckBox.Template><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" Background="Transparent"><TextBlock Foreground="#B5BBC6" FontSize="13" VerticalAlignment="Center" Margin="0,0,9,0">开机启动</TextBlock><Border Name="track" Background="#444954" Width="34" Height="19" CornerRadius="10" Padding="3"><Ellipse Name="knob" Width="13" Fill="#F3F4F6" HorizontalAlignment="Left"/></Border></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="track" Property="Background" Value="#38BDF8"/><Setter TargetName="knob" Property="Fill" Value="#102431"/><Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="Opacity" Value=".85"/></Trigger></ControlTemplate.Triggers></ControlTemplate></CheckBox.Template></CheckBox><Border Width="30"/><CheckBox Name="closeTray" VerticalAlignment="Center" Cursor="Hand" ToolTip="关闭时隐藏窗口，右键托盘图标可退出" AutomationProperties.Name="关闭后最小化到系统托盘"><CheckBox.Template><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" Background="Transparent"><TextBlock Foreground="#B5BBC6" FontSize="13" VerticalAlignment="Center" Margin="0,0,9,0">关闭后最小化到系统托盘</TextBlock><Border Name="track" Background="#444954" Width="34" Height="19" CornerRadius="10" Padding="3"><Ellipse Name="knob" Width="13" Fill="#F3F4F6" HorizontalAlignment="Left"/></Border></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="track" Property="Background" Value="#38BDF8"/><Setter TargetName="knob" Property="Fill" Value="#102431"/><Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="Opacity" Value=".85"/></Trigger></ControlTemplate.Triggers></ControlTemplate></CheckBox.Template></CheckBox></StackPanel></DockPanel>
-<DockPanel Height="38">
-<TextBlock VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,14,0">音色</TextBlock><ComboBox Name="voice" Width="257" AutomationProperties.Name="音色"/>
-<Button Name="voicePin" Width="84" FontSize="13" Padding="4,0" Margin="8,0,0,0" AutomationProperties.Name="音色置顶"/><Button Name="preview" Margin="8,0,0,0">试听</Button>
-<Border Name="badge" DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="14" Background="#22332F" Padding="11,5" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Ellipse Fill="#55D49C" Width="7" Height="7"/><TextBlock Name="provider" Foreground="#98E4C2" FontSize="12" Margin="7,0,0,0"/></StackPanel></Border>
-<StackPanel Name="rate" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Foreground="#9CA3AF">语速</TextBlock><Slider Name="speed" Width="104" Margin="10,0" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="离线语速"/><TextBlock Width="27" TextAlignment="Right" Text="{Binding Value,ElementName=speed}" Foreground="#38BDF8"/></StackPanel>
-</DockPanel>
-<DockPanel Margin="0,11,0,0">
-<StackPanel Name="credentials" Orientation="Horizontal"><PasswordBox Name="key" ToolTip="DeepSeek API Key" Width="210" Background="#181A1F" BorderThickness="0" Foreground="#F3F4F6" Padding="8,6" VerticalContentAlignment="Center"/><Button Name="save" Margin="8,0">保存 Key</Button><Button Name="forget" Margin="0,0,14,0">清除</Button></StackPanel>
-<TextBlock Name="note" VerticalAlignment="Center" Foreground="#9CA3AF" FontSize="13"/></DockPanel>
-</StackPanel></Border>
-<Border Grid.Row="2" Style="{StaticResource card}" Margin="0,14,0,16"><DockPanel>
-<DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"><TextBlock FontSize="15" FontWeight="Bold" VerticalAlignment="Center">朗读文本</TextBlock><Button Name="ocr" Margin="12,0,8,0" Padding="9,0" FontSize="13" Height="28" ToolTip="F4 / Alt + O · 本机识别，不上传截图">截图识别</Button><Button Name="translate" Height="28" FontSize="13" Padding="9,0" ToolTip="Alt + T · 本机识别后，仅发送文字至 MyMemory 进行中英互译">识别并翻译   Alt+T</Button><Button Name="original" Margin="14,0,0,0" FontSize="13" Padding="10,0" Height="28" Visibility="Collapsed">原文</Button><Button Name="translated" Margin="8,0,0,0" FontSize="13" Padding="10,0" Height="28" Visibility="Collapsed">译文</Button><Button DockPanel.Dock="Right" Name="clear" Background="Transparent" Foreground="#9CA3AF" FontSize="13" Padding="10,0" Height="28">清空</Button><TextBlock Name="count" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#9CA3AF" FontSize="13" Margin="0,0,8,0">0 字符</TextBlock></DockPanel>
-<Border Background="#181A1F" CornerRadius="6" BorderThickness="1" Padding="14,12,4,12"><Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="#2C2F36"/><Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Trigger.EnterActions><BeginStoryboard><Storyboard><ColorAnimation Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)" To="#38BDF8" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><ColorAnimation Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)" To="#2C2F36" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger></Style.Triggers></Style></Border.Style>
-<Grid><TextBox Name="box" FocusVisualStyle="{x:Null}" FontSize="16" TextBlock.LineHeight="27" TextBlock.LineStackingStrategy="BlockLineHeight" BorderThickness="0" Background="Transparent" Foreground="#F3F4F6" CaretBrush="#38BDF8" SelectionBrush="#38BDF8" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="朗读文本"><TextBox.Template><ControlTemplate TargetType="TextBox"><ScrollViewer Name="PART_ContentHost" Background="Transparent" Focusable="False"/></ControlTemplate></TextBox.Template></TextBox><TextBlock Name="hint" Foreground="#6B7280" Margin="3,3,0,0" IsHitTestVisible="False">输入或粘贴要朗读的文本，或按 Alt + Q 直接朗读选中的文字</TextBlock></Grid>
-</Border></DockPanel></Border>
-<Grid Grid.Row="3"><Grid.ColumnDefinitions><ColumnDefinition Width="1.47*"/><ColumnDefinition Width="1.08*"/><ColumnDefinition Width="*"/><ColumnDefinition Width=".76*"/></Grid.ColumnDefinitions>
-<Button Name="play" Grid.Column="0" Margin="0,0,0,0" Height="48" Tag="main" Background="#38BDF8" Foreground="#102431" FontWeight="Bold" FontSize="16"><StackPanel Orientation="Horizontal"><Path VerticalAlignment="Center" Margin="0,0,9,0" Fill="#102431" Data="M1,0 L14,8 1,16 Z"/><TextBlock>朗读全文</TextBlock></StackPanel></Button><Button Name="paste" Grid.Column="1" Margin="10,0,0,0" Height="48" ><StackPanel Orientation="Horizontal"><Path VerticalAlignment="Center" Margin="0,0,9,0" Stroke="#F3F4F6" StrokeThickness="1.4" Data="M4,2 H1 V16 H14 V2 H11 M5,0 H10 V4 H5 Z M4,8 H11 M4,11 H9"/><TextBlock>粘贴并朗读</TextBlock></StackPanel></Button><Button Name="pause" Grid.Column="2" Margin="10,0,0,0" Height="48" ><StackPanel Orientation="Horizontal"><Path VerticalAlignment="Center" Margin="0,0,9,0" Fill="#F3F4F6" Data="M0,0 H4 V14 H0 Z M8,0 H12 V14 H8 Z"/><TextBlock>暂停 / 继续</TextBlock></StackPanel></Button><Button Name="stop" Grid.Column="3" Margin="10,0,0,0" Height="48" Tag="stop"><StackPanel Orientation="Horizontal"><Path VerticalAlignment="Center" Margin="0,0,9,0" Fill="#F3F4F6" Data="M0,0 H12 V12 H0 Z"/><TextBlock>停止</TextBlock></StackPanel></Button>
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{DynamicResource CanvasBrush}" TextElement.Foreground="{DynamicResource InkBrush}" TextElement.FontFamily="Microsoft YaHei UI" TextElement.FontSize="14" UseLayoutRounding="True">
+    <Grid.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary x:Key="DarkPalette">
+                <SolidColorBrush x:Key="CanvasBrush" Color="#141518" />
+                <SolidColorBrush x:Key="SurfaceBrush" Color="#1E2025" />
+                <SolidColorBrush x:Key="GlassBrush" Color="#ED1E2025" />
+                <SolidColorBrush x:Key="EdgeBrush" Color="#2C2F36" />
+                <SolidColorBrush x:Key="FieldBrush" Color="#181A1F" />
+                <SolidColorBrush x:Key="LineBrush" Color="#383D48" />
+                <SolidColorBrush x:Key="InkBrush" Color="#F3F4F6" />
+                <SolidColorBrush x:Key="MutedBrush" Color="#B1B9C8" />
+                <SolidColorBrush x:Key="HintBrush" Color="#919BAD" />
+                <SolidColorBrush x:Key="AccentBrush" Color="#38BDF8" />
+                <SolidColorBrush x:Key="AccentHoverBrush" Color="#56CCF2" />
+                <SolidColorBrush x:Key="OnAccentBrush" Color="#092033" />
+                <SolidColorBrush x:Key="LinkBrush" Color="#77D7FF" />
+                <SolidColorBrush x:Key="ActiveBrush" Color="#164562" />
+                <SolidColorBrush x:Key="ButtonBrush" Color="#2A2E36" />
+                <SolidColorBrush x:Key="HoverBrush" Color="#383E49" />
+                <SolidColorBrush x:Key="OverlayBrush" Color="#20FFFFFF" />
+                <SolidColorBrush x:Key="RailBrush" Color="#4C5462" />
+                <SolidColorBrush x:Key="ScrollBrush" Color="#89687384" />
+                <SolidColorBrush x:Key="GoodBrush" Color="#55D49C" />
+                <SolidColorBrush x:Key="SuccessBgBrush" Color="#20372F" />
+                <SolidColorBrush x:Key="SuccessTextBrush" Color="#99E6C6" />
+                <SolidColorBrush x:Key="CautionBrush" Color="#FABC65" />
+                <SolidColorBrush x:Key="ErrorBrush" Color="#FF8792" />
+                <SolidColorBrush x:Key="StopHoverBrush" Color="#552D39" />
+                <SolidColorBrush x:Key="DestructiveBrush" Color="#AB2638" />
+                <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="SegmentBrush" Color="#15181E" />
+                <SolidColorBrush x:Key="SelectedBrush" Color="#344456" />
+                <SolidColorBrush x:Key="FocusBrush" Color="#6ED9FF" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="LightPalette">
+                <SolidColorBrush x:Key="CanvasBrush" Color="#F5F7FA" />
+                <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="GlassBrush" Color="#EEFFFFFF" />
+                <SolidColorBrush x:Key="EdgeBrush" Color="#E2E8F0" />
+                <SolidColorBrush x:Key="FieldBrush" Color="#F9FBFD" />
+                <SolidColorBrush x:Key="LineBrush" Color="#CFD8E4" />
+                <SolidColorBrush x:Key="InkBrush" Color="#162334" />
+                <SolidColorBrush x:Key="MutedBrush" Color="#4B5C72" />
+                <SolidColorBrush x:Key="HintBrush" Color="#64748B" />
+                <SolidColorBrush x:Key="AccentBrush" Color="#0284C7" />
+                <SolidColorBrush x:Key="AccentHoverBrush" Color="#0369A1" />
+                <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="LinkBrush" Color="#075985" />
+                <SolidColorBrush x:Key="ActiveBrush" Color="#D9EFFD" />
+                <SolidColorBrush x:Key="ButtonBrush" Color="#EDF2F7" />
+                <SolidColorBrush x:Key="HoverBrush" Color="#E1E9F2" />
+                <SolidColorBrush x:Key="OverlayBrush" Color="#12173755" />
+                <SolidColorBrush x:Key="RailBrush" Color="#8594A9" />
+                <SolidColorBrush x:Key="ScrollBrush" Color="#908B9BAD" />
+                <SolidColorBrush x:Key="GoodBrush" Color="#0D855E" />
+                <SolidColorBrush x:Key="SuccessBgBrush" Color="#DEF6ED" />
+                <SolidColorBrush x:Key="SuccessTextBrush" Color="#106047" />
+                <SolidColorBrush x:Key="CautionBrush" Color="#AF5D09" />
+                <SolidColorBrush x:Key="ErrorBrush" Color="#BA263E" />
+                <SolidColorBrush x:Key="StopHoverBrush" Color="#FCE3E6" />
+                <SolidColorBrush x:Key="DestructiveBrush" Color="#C73545" />
+                <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="SegmentBrush" Color="#E9EFF6" />
+                <SolidColorBrush x:Key="SelectedBrush" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="FocusBrush" Color="#0275B3" />
+            </ResourceDictionary>
+            <Thickness x:Key="SpaceFocusStroke">2</Thickness>
+            <Thickness x:Key="SpaceFocusOut">-2</Thickness>
+            <CornerRadius x:Key="SegmentRadius">8</CornerRadius>
+            <CornerRadius x:Key="RailRadius">2</CornerRadius>
+            <CornerRadius x:Key="ControlRadius">6</CornerRadius>
+            <CornerRadius x:Key="ScrollRadius">3</CornerRadius>
+            <Thickness x:Key="SpaceList">10,8</Thickness>
+            <Thickness x:Key="SpaceHairline">1</Thickness>
+            <Thickness x:Key="SpaceAfter">0,0,14,0</Thickness>
+            <Thickness x:Key="SpaceSelect">12,0,32,0</Thickness>
+            <Thickness x:Key="SpacePopup">4</Thickness>
+            <Thickness x:Key="SpaceWindow">22,0</Thickness>
+            <Thickness x:Key="SpaceCardCompact">14,9</Thickness>
+            <Thickness x:Key="SpaceTextCompact">12,7,4,7</Thickness>
+            <Thickness x:Key="SpaceRowBelowCompact">0,0,0,7</Thickness>
+            <Thickness x:Key="SpaceEditorCompact">0,8,0,9</Thickness>
+            <Thickness x:Key="SpaceToolbarCompact">0,0,0,7</Thickness>
+            <Thickness x:Key="SpaceNoteCompact">0,7,0,0</Thickness>
+            <Thickness x:Key="SpacePasswordCompact">9,3</Thickness>
+            <Thickness x:Key="SpaceWordmark">11,0,19,0</Thickness>
+            <Thickness x:Key="SpaceNone">0</Thickness>
+            <Thickness x:Key="SpaceIcon">0,0,4,0</Thickness>
+            <Thickness x:Key="SpacePin">0,0,6,0</Thickness>
+            <Thickness x:Key="SpaceRowBelow">0,0,0,14</Thickness>
+            <Thickness x:Key="SpaceLabel">0,0,9,0</Thickness>
+            <CornerRadius x:Key="CardRadius">10</CornerRadius>
+            <Thickness x:Key="SpaceInset">3</Thickness>
+            <Thickness x:Key="SpaceNarrow">4,0</Thickness>
+            <Thickness x:Key="SpaceBefore">8,0,0,0</Thickness>
+            <CornerRadius x:Key="BadgeRadius">14</CornerRadius>
+            <Thickness x:Key="SpaceBadge">11,5</Thickness>
+            <Thickness x:Key="SpaceProvider">7,0,0,0</Thickness>
+            <Thickness x:Key="SpaceAction">10,0</Thickness>
+            <Thickness x:Key="SpaceNote">0,11,0,0</Thickness>
+            <Thickness x:Key="SpaceZero">0,0,0,0</Thickness>
+            <Thickness x:Key="SpacePassword">9,6</Thickness>
+            <Thickness x:Key="SpaceSides">8,0</Thickness>
+            <Thickness x:Key="SpaceEditor">0,14,0,16</Thickness>
+            <Thickness x:Key="SpaceToolbar">0,0,0,12</Thickness>
+            <Thickness x:Key="SpaceOcr">12,0,8,0</Thickness>
+            <Thickness x:Key="SpaceKey">5,1</Thickness>
+            <CornerRadius x:Key="KeyRadius">4</CornerRadius>
+            <Thickness x:Key="SpaceClear">9,0</Thickness>
+            <Thickness x:Key="SpaceStats">12,0,6,0</Thickness>
+            <Thickness x:Key="SpaceText">14,12,4,12</Thickness>
+            <Thickness x:Key="SpacePlaceholder">3,3,0,0</Thickness>
+            <Thickness x:Key="SpaceTransport">10,0,0,0</Thickness>
+            <Thickness x:Key="SpaceDot">3,0,9,0</Thickness>
+            <Thickness x:Key="SpaceResume">14,0,0,0</Thickness>
+            <Thickness x:Key="SpaceTip">14,10</Thickness>
+            <Thickness x:Key="SpaceButton">14,0</Thickness>
+            <Thickness x:Key="SpaceSegment">11,0</Thickness>
+            <Thickness x:Key="SpaceCard">18,15</Thickness>
+            <Style x:Key="focusRing" TargetType="Control">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Control">
+                            <Border BorderThickness="{StaticResource SpaceFocusStroke}" Margin="{StaticResource SpaceFocusOut}" CornerRadius="{StaticResource SegmentRadius}" BorderBrush="{DynamicResource FocusBrush}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="ToolTip">
+                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+                <Setter Property="Padding" Value="{StaticResource SpaceTip}" />
+            </Style>
+            <Style x:Key="field" TargetType="Border">
+                <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+                <Setter Property="BorderThickness" Value="{StaticResource SpaceHairline}" />
+                <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style TargetType="Slider">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource focusRing}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid Height="22" Background="Transparent">
+                                <Border Height="4" CornerRadius="{StaticResource RailRadius}" Background="{DynamicResource RailBrush}" />
+                                <Track Name="PART_Track" VerticalAlignment="Center">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate>
+                                                    <Border Background="{DynamicResource AccentBrush}" Height="4" CornerRadius="{StaticResource RailRadius}" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate>
+                                                    <Border Background="Transparent" Height="16" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="18" Height="18">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Ellipse Name="knob" Stroke="{DynamicResource RailBrush}" StrokeThickness="3" Fill="{DynamicResource AccentBrush}" />
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Trigger.EnterActions>
+                                                                <BeginStoryboard>
+                                                                    <Storyboard>
+                                                                        <DoubleAnimation Storyboard.TargetName="knob" Storyboard.TargetProperty="StrokeThickness" To="1" Duration="0:0:0.14" />
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </Trigger.EnterActions>
+                                                            <Trigger.ExitActions>
+                                                                <BeginStoryboard>
+                                                                    <Storyboard>
+                                                                        <DoubleAnimation Storyboard.TargetName="knob" Storyboard.TargetProperty="StrokeThickness" To="3" Duration="0:0:0.14" />
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </Trigger.ExitActions>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="Button">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource focusRing}" />
+                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                <Setter Property="Background" Value="{DynamicResource ButtonBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Padding" Value="{StaticResource SpaceButton}" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource ControlRadius}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="b" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="main" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+                                </MultiTrigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="stop" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="b" Property="Background" Value="{DynamicResource StopHoverBrush}" />
+                                </MultiTrigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="close" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="b" Property="Background" Value="{DynamicResource DestructiveBrush}" />
+                                </MultiTrigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="quiet" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="b" Property="Background" Value="{DynamicResource OverlayBrush}" />
+                                </MultiTrigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="close" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter Property="Foreground" Value="{DynamicResource WhiteBrush}" />
+                                </MultiTrigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="b" Property="Opacity" Value=".68" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value=".45" />
+                                    <Setter Property="Cursor" Value="Arrow" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="ScrollBar">
+                <Setter Property="Width" Value="12" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate>
+                                                <Border Background="Transparent" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate>
+                                                <Border Background="Transparent" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb MinHeight="24">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid Background="Transparent">
+                                                    <Border Name="bar" Width="6" CornerRadius="{StaticResource ScrollRadius}" Background="{DynamicResource ScrollBrush}" />
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="bar" Property="Background" Value="{DynamicResource HintBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="ComboBoxItem">
+                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ComboBoxItem">
+                            <Border Name="row" Background="Transparent" Padding="{StaticResource SpaceList}" CornerRadius="{StaticResource ControlRadius}">
+                                <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="row" Property="Background" Value="{DynamicResource ActiveBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="row" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="ComboBox">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource focusRing}" />
+                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ComboBox">
+                            <Grid>
+                                <ToggleButton ClickMode="Press" Focusable="False" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Name="face" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource FieldBrush}" BorderThickness="{StaticResource SpaceHairline}" BorderBrush="{DynamicResource LineBrush}">
+                                                <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SpaceAfter}" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" Data="M0,0 L5,5 10,0" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="face" Property="Background" Value="{DynamicResource ButtonBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="face" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="{StaticResource SpaceSelect}" />
+                                <Popup Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" IsOpen="{TemplateBinding IsDropDownOpen}">
+                                    <Border Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="300" Background="{DynamicResource SurfaceBrush}" TextElement.Foreground="{DynamicResource InkBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="{StaticResource SpaceHairline}" Padding="{StaticResource SpacePopup}" CornerRadius="{StaticResource SegmentRadius}">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsPresenter />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="segments" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource SegmentBrush}" />
+                <Setter Property="CornerRadius" Value="{StaticResource SegmentRadius}" />
+                <Setter Property="Padding" Value="{StaticResource SpaceInset}" />
+            </Style>
+            <Style x:Key="segment" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Tag" Value="quiet" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="27" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Padding" Value="{StaticResource SpaceSegment}" />
+            </Style>
+            <Style x:Key="card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+                <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
+                <Setter Property="BorderThickness" Value="{StaticResource SpaceHairline}" />
+                <Setter Property="Padding" Value="{DynamicResource SpaceCard}" />
+            </Style>
+        </ResourceDictionary>
+    </Grid.Resources>
+    <Grid Name="layout" Margin="{StaticResource SpaceWindow}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="68" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="50" />
+            <RowDefinition Height="46" />
+        </Grid.RowDefinitions>
+        <Grid Name="title" Background="Transparent">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Stroke="{DynamicResource AccentBrush}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="3.4" Data="M2,11 v6 M8,6 v16 M14,1 v26 M20,7 v14 M26,11 v6" VerticalAlignment="Center" />
+                <TextBlock FontWeight="Bold" FontSize="21" Margin="{StaticResource SpaceWordmark}">轻读</TextBlock>
+                <TextBlock Name="currentVoice" MaxWidth="205" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Name="shortcuts" ToolTipService.InitialShowDelay="150" AutomationProperties.Name="快捷键" Tag="quiet" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Width="36" Padding="{StaticResource SpaceNone}" Background="Transparent" Content="">
+                    <Button.ToolTip>
+                        <ToolTip Content="快捷键&#10;Alt + Q　朗读选区&#10;Alt + W　朗读剪贴板&#10;Alt + J　停止&#10;F4 / Alt + O　截图识别&#10;Alt + T　识别并翻译" />
+                    </Button.ToolTip>
+                </Button>
+                <Button Name="settings" Tag="quiet" ToolTip="设置" AutomationProperties.Name="设置" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Height="34" Width="36" Padding="{StaticResource SpaceNone}" Background="Transparent" Content="" Margin="{StaticResource SpaceIcon}" />
+                <Button Name="pin" Tag="quiet" ToolTip="窗口置顶" AutomationProperties.Name="窗口置顶" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Height="34" Width="36" Padding="{StaticResource SpaceNone}" Background="Transparent" Content="" Margin="{StaticResource SpacePin}" />
+                <Button Name="min" Tag="quiet" Background="Transparent" Width="38" Padding="{StaticResource SpaceNone}" ToolTip="最小化到任务栏">
+                    <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,0 H12" StrokeThickness="1.4" />
+                </Button>
+                <Button Name="close" Tag="close" Background="Transparent" Width="38" Padding="{StaticResource SpaceNone}" ToolTip="关闭">
+                    <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,0 L11,11 M11,0 L0,11" StrokeThickness="1.4" />
+                </Button>
+            </StackPanel>
+        </Grid>
+        <Border Name="settingsPanel" Visibility="Collapsed" Grid.Row="1" Style="{StaticResource card}">
+            <StackPanel>
+                <DockPanel Margin="{DynamicResource SpaceRowBelow}">
+                    <TextBlock FontSize="16" FontWeight="Bold" Text="设置" />
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <CheckBox FocusVisualStyle="{StaticResource focusRing}" Name="startup" VerticalAlignment="Center" Cursor="Hand" ToolTip="登录 Windows 后在系统托盘启动轻读" AutomationProperties.Name="开机启动">
+                            <CheckBox.Template>
+                                <ControlTemplate TargetType="CheckBox">
+                                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                                        <TextBlock Foreground="{DynamicResource MutedBrush}" FontSize="13" VerticalAlignment="Center" Margin="{StaticResource SpaceLabel}">开机启动</TextBlock>
+                                        <Border Name="track" Background="{DynamicResource RailBrush}" Width="34" Height="19" CornerRadius="{StaticResource CardRadius}" Padding="{StaticResource SpaceInset}">
+                                            <Ellipse Name="knob" Width="13" Fill="{DynamicResource WhiteBrush}" HorizontalAlignment="Left" />
+                                        </Border>
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                            <Setter TargetName="knob" Property="Fill" Value="{DynamicResource OnAccentBrush}" />
+                                            <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="track" Property="Opacity" Value=".85" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </CheckBox.Template>
+                        </CheckBox>
+                        <Border Width="30" />
+                        <CheckBox FocusVisualStyle="{StaticResource focusRing}" Name="closeTray" VerticalAlignment="Center" Cursor="Hand" ToolTip="关闭时隐藏窗口，右键托盘图标可退出" AutomationProperties.Name="关闭后最小化到系统托盘">
+                            <CheckBox.Template>
+                                <ControlTemplate TargetType="CheckBox">
+                                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                                        <TextBlock Foreground="{DynamicResource MutedBrush}" FontSize="13" VerticalAlignment="Center" Margin="{StaticResource SpaceLabel}">关闭后最小化到系统托盘</TextBlock>
+                                        <Border Name="track" Background="{DynamicResource RailBrush}" Width="34" Height="19" CornerRadius="{StaticResource CardRadius}" Padding="{StaticResource SpaceInset}">
+                                            <Ellipse Name="knob" Width="13" Fill="{DynamicResource WhiteBrush}" HorizontalAlignment="Left" />
+                                        </Border>
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                            <Setter TargetName="knob" Property="Fill" Value="{DynamicResource OnAccentBrush}" />
+                                            <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="track" Property="Opacity" Value=".85" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </CheckBox.Template>
+                        </CheckBox>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="{DynamicResource SpaceRowBelow}">
+                    <TextBlock Text="外观主题" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <Border Style="{StaticResource segments}" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal" AutomationProperties.Name="外观主题">
+                            <Button Name="themeSystem" Style="{StaticResource segment}" Content="跟随系统" />
+                            <Button Name="themeLight" Style="{StaticResource segment}" Content="浅色" />
+                            <Button Name="themeDark" Style="{StaticResource segment}" Content="深色" />
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
+                <DockPanel Height="38">
+                    <TextBlock VerticalAlignment="Center" FontWeight="Bold" Margin="{StaticResource SpaceAfter}">音色</TextBlock>
+                    <ComboBox Name="voice" Width="257" AutomationProperties.Name="音色" />
+                    <Button Name="voicePin" Width="84" FontSize="13" Padding="{StaticResource SpaceNarrow}" Margin="{StaticResource SpaceBefore}" AutomationProperties.Name="音色置顶" />
+                    <Button Name="preview" Margin="{StaticResource SpaceBefore}">试听</Button>
+                    <Border Name="badge" DockPanel.Dock="Right" HorizontalAlignment="Right" CornerRadius="{StaticResource BadgeRadius}" Background="{DynamicResource SuccessBgBrush}" Padding="{StaticResource SpaceBadge}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Fill="{DynamicResource GoodBrush}" Width="7" Height="7" />
+                            <TextBlock Name="provider" Foreground="{DynamicResource SuccessTextBrush}" FontSize="12" Margin="{StaticResource SpaceProvider}" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Name="rate" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Foreground="{DynamicResource MutedBrush}">语速</TextBlock>
+                        <Slider Name="speed" Width="104" Margin="{StaticResource SpaceAction}" Minimum="-10" Maximum="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="离线语速" />
+                        <TextBlock Width="27" TextAlignment="Right" Text="{Binding Value,ElementName=speed}" Foreground="{DynamicResource AccentBrush}" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="{DynamicResource SpaceNote}">
+                    <StackPanel Name="credentials" Orientation="Horizontal">
+                        <Border Style="{StaticResource field}" Margin="{StaticResource SpaceZero}">
+                            <PasswordBox Name="key" ToolTip="DeepSeek API Key" Width="198" Background="Transparent" BorderThickness="{StaticResource SpaceNone}" Foreground="{DynamicResource InkBrush}" CaretBrush="{DynamicResource AccentBrush}" Padding="{DynamicResource SpacePassword}" VerticalContentAlignment="Center">
+                                <PasswordBox.Template>
+                                    <ControlTemplate TargetType="PasswordBox">
+                                        <Border Padding="{TemplateBinding Padding}">
+                                            <ScrollViewer Name="PART_ContentHost" Focusable="False" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </PasswordBox.Template>
+                            </PasswordBox>
+                        </Border>
+                        <Button Name="save" Margin="{StaticResource SpaceSides}">保存 Key</Button>
+                        <Button Name="forget" Margin="{StaticResource SpaceAfter}">清除</Button>
+                    </StackPanel>
+                    <TextBlock Name="note" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="13" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Style="{StaticResource card}" Margin="{DynamicResource SpaceEditor}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource SpaceToolbar}">
+                    <TextBlock FontSize="15" FontWeight="Bold" VerticalAlignment="Center">朗读文本</TextBlock>
+                    <Button Name="ocr" Margin="{StaticResource SpaceOcr}" Padding="{StaticResource SpaceAction}" FontSize="13" Height="32" ToolTip="F4 / Alt + O · 本机识别，不上传截图">截图识别</Button>
+                    <Button Name="translate" Height="32" FontSize="13" Padding="{StaticResource SpaceAction}" ToolTip="Alt + T · 本机识别后，仅发送文字至 MyMemory 进行中英互译">识别并翻译</Button>
+                    <Button DockPanel.Dock="Right" Name="clear" Tag="quiet" Background="Transparent" Foreground="{DynamicResource MutedBrush}" FontSize="13" Padding="{StaticResource SpaceClear}" Height="31">清空</Button>
+                    <TextBlock Name="count" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="{StaticResource SpaceStats}">0 字符</TextBlock>
+                    <Border Style="{StaticResource segments}" Visibility="{Binding Visibility,ElementName=original}" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource segment}" Name="original" Visibility="Collapsed">原文</Button>
+                            <Button Style="{StaticResource segment}" Name="translated" Visibility="Collapsed">译文</Button>
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
+                <Border Style="{StaticResource field}" Padding="{DynamicResource SpaceText}">
+                    <Grid>
+                        <TextBox Name="box" FocusVisualStyle="{x:Null}" FontSize="16" TextBlock.LineHeight="27" TextBlock.LineStackingStrategy="BlockLineHeight" BorderThickness="{StaticResource SpaceNone}" Background="Transparent" Foreground="{DynamicResource InkBrush}" CaretBrush="{DynamicResource AccentBrush}" SelectionBrush="{DynamicResource AccentBrush}" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="朗读文本">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <ScrollViewer Name="PART_ContentHost" Background="Transparent" Focusable="False" />
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
+                        <TextBlock Name="hint" Foreground="{DynamicResource HintBrush}" Margin="{StaticResource SpacePlaceholder}" IsHitTestVisible="False">输入或粘贴要朗读的文本，或按 Alt + Q 直接朗读选中的文字</TextBlock>
+                    </Grid>
+                </Border>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.47*" />
+                <ColumnDefinition Width="1.08*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width=".76*" />
+            </Grid.ColumnDefinitions>
+            <Button Name="play" Grid.Column="0" Margin="{StaticResource SpaceZero}" Height="48" Tag="main" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" FontWeight="Bold" FontSize="16">
+                <StackPanel Orientation="Horizontal">
+                    <Path VerticalAlignment="Center" Margin="{StaticResource SpaceLabel}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M1,0 L14,8 1,16 Z" />
+                    <TextBlock>朗读全文</TextBlock>
+                </StackPanel>
+            </Button>
+            <Button Name="paste" Grid.Column="1" Margin="{StaticResource SpaceTransport}" Height="48">
+                <StackPanel Orientation="Horizontal">
+                    <Path VerticalAlignment="Center" Margin="{StaticResource SpaceLabel}" Stroke="{DynamicResource InkBrush}" StrokeThickness="1.4" Data="M4,2 H1 V16 H14 V2 H11 M5,0 H10 V4 H5 Z M4,8 H11 M4,11 H9" />
+                    <TextBlock>粘贴并朗读</TextBlock>
+                </StackPanel>
+            </Button>
+            <Button Name="pause" Grid.Column="2" Margin="{StaticResource SpaceTransport}" Height="48">
+                <StackPanel Orientation="Horizontal">
+                    <Path VerticalAlignment="Center" Margin="{StaticResource SpaceLabel}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,0 H4 V14 H0 Z M8,0 H12 V14 H8 Z" />
+                    <TextBlock>暂停 / 继续</TextBlock>
+                </StackPanel>
+            </Button>
+            <Button Name="stop" Grid.Column="3" Margin="{StaticResource SpaceTransport}" Height="48" Tag="stop">
+                <StackPanel Orientation="Horizontal">
+                    <Path VerticalAlignment="Center" Margin="{StaticResource SpaceLabel}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,0 H12 V12 H0 Z" />
+                    <TextBlock>停止</TextBlock>
+                </StackPanel>
+            </Button>
+        </Grid>
+        <DockPanel Grid.Row="4" VerticalAlignment="Center">
+            <Ellipse Name="dot" Width="8" Height="8" Fill="{DynamicResource GoodBrush}" Margin="{StaticResource SpaceDot}" />
+            <Button Name="resume" Margin="{StaticResource SpaceResume}" DockPanel.Dock="Right" Visibility="Collapsed" Height="30">从中断处续读</Button>
+            <TextBlock Name="status" Foreground="{DynamicResource MutedBrush}" FontSize="13" TextTrimming="CharacterEllipsis">就绪</TextBlock>
+        </DockPanel>
+    </Grid>
 </Grid>
-<DockPanel Grid.Row="4" VerticalAlignment="Center"><Ellipse Name="dot" Width="8" Height="8" Fill="#55D49C" Margin="3,0,9,0"/><Button Name="resume" DockPanel.Dock="Right" Visibility="Collapsed" Height="30">从中断处续读</Button><TextBlock Name="status" Foreground="#9CA3AF" FontSize="13" TextTrimming="CharacterEllipsis">就绪</TextBlock></DockPanel>
-</Grid></Grid>

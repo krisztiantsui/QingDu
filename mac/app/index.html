@@ -1,21 +1,139 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'none'">
-<title>轻读</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#141518;color:#f3f4f6;font:14px -apple-system,"PingFang SC","Microsoft YaHei UI",sans-serif;padding:0 22px;display:flex;flex-direction:column;height:100vh;gap:14px;user-select:none}
-header,section,footer,.row{display:flex;align-items:center;gap:10px}header{min-height:60px;-webkit-app-region:drag;padding:8px 0 0 62px;color:#bac2d1;font-size:12px}h2{color:white;margin:0 auto 0 0;font-size:21px}b{font-weight:600}kbd{font:13px -apple-system,sans-serif;color:#e5e7eb;background:#272930;border:1px solid #393d45;padding:3px 7px;border-radius:6px}button,input,select,textarea{font:inherit;color:inherit;outline:none;border:0;border-radius:7px}button{padding:0 14px;height:36px;background:#282b33;cursor:pointer;-webkit-app-region:no-drag;white-space:nowrap}button:hover{background:#343945}button:active{opacity:.72}button.on{background:#154763;color:#70d8ff}button:focus-visible,select:focus,input:focus{outline:1px solid #38bdf8}
-article{padding:16px 18px;background:#1e2025;border:1px solid #2c2f36;border-radius:11px}small,footer,#count{font-size:13px;color:#9ca3af}small{display:block;margin-top:12px}
-select,input,textarea{background:#181a1f;border:1px solid #323640;padding:8px 12px;color-scheme:dark}select{width:250px}#badge{color:#91e1bc;background:#20342e;border-radius:17px;padding:5px 10px;font-size:12px;margin-left:auto}#keys{margin-top:12px}#key{flex:1}#edit{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}#edit .row{width:100%;gap:8px}#edit button{font-size:13px;height:29px;padding:0 10px}#count{margin-left:auto}#clear{background:transparent;color:#b7c1d1}textarea{resize:none;width:100%;flex:1;min-height:0;line-height:1.8;font-size:16px;padding:13px;transition:border-color .16s}textarea:focus{border-color:#38bdf8}textarea::-webkit-scrollbar{width:8px}textarea::-webkit-scrollbar-thumb{background:#515764;border-radius:5px}section{display:grid;grid-template-columns:1.5fr 1.1fr 1fr .75fr}section button{height:48px}#play{color:#092138;background:#38bdf8;font-weight:650;font-size:16px}#play:hover{background:#56ccf2}#stop:hover{background:#582e38}footer{padding-bottom:16px}#status{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#status:before{content:"●";color:#57d19f;margin-right:8px}#auto{accent-color:#38bdf8;vertical-align:middle}#resume{height:26px}#rate{width:106px;accent-color:#38bdf8}[hidden]{display:none!important}
-header button{padding:0;width:34px;height:34px;background:transparent;display:grid;place-items:center}header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#preferences{margin-bottom:15px;color:#bac2d1;font-size:13px}#preferences b{margin-right:auto;color:#f3f4f6;font-size:16px}#preferences label{display:flex;align-items:center;gap:8px;margin-left:12px}
-#preferences input{appearance:none;cursor:pointer;border:0;background:#444954;border-radius:16px;width:34px;height:19px;padding:3px;margin:0}#preferences input:checked{background:#38bdf8}#preferences input:before{content:"";display:block;width:13px;height:13px;border-radius:50%;background:white}#preferences input:checked:before{transform:translateX(15px);background:#102431}
-</style>
-<header><h2>轻读</h2><kbd>⌥ Q</kbd>选区<kbd>⌥ W</kbd>剪贴板<kbd>⌥ J</kbd>停止<kbd>F4</kbd>截图识别<button id="gear" title="设置" aria-label="设置" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.6 2.1 1.2 2.6-.6 2 3.4-1.9 2v2.8l1.9 2-2 3.4-2.6-.6-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.6-2-3.4 1.9-2v-2.8l-1.9-2 2-3.4 2.6.6 2.1-1.2Z"/></svg></button>
-<button id="pin" title="置顶" aria-label="窗口置顶"><svg viewBox="0 0 24 24"><path d="M9 4h12M11 4v8l-3 3v1h14v-1l-3-3V4M15 16v6" transform="translate(-3 -1) rotate(35 15 12)"/></svg></button></header>
-<article id="panel" hidden><div class="row" id="preferences"><b>设置</b><label>登录时启动<input type="checkbox" id="auto"></label><label>关闭后收到菜单栏<input type="checkbox" id="hide" checked></label></div><div class="row"><b>音色</b><select id="voice"></select><button id="star">☆ 置顶</button><button id="sample">试听</button><span id="badge">● 微软在线</span><label id="speed" hidden>语速 <input id="rate" type="range" min=".5" max="2" step=".1" value="1"><output id="mult">1×</output></label></div>
-<div class="row" id="keys" hidden><input id="key" type="password" placeholder="DeepSeek API Key"><button id="save">保存密钥</button><button id="forget">清除</button></div><small id="note"></small></article>
-<article id="edit"><div class="row"><b>朗读文本</b><button id="ocr">截图识别</button><button id="translate">识别并翻译 ⌥T</button><button id="src" hidden>原文</button><button id="dst" hidden>译文</button><span id="count">0 字符</span><button id="clear">清空</button></div>
-<textarea id="box" placeholder="输入或粘贴要朗读的文本，或按 ⌥Q 直接朗读选中的文字" spellcheck="false"></textarea></article>
-<section><button id="play">▶　朗读全文</button><button id="paste">粘贴并朗读</button><button id="pause">暂停 / 继续</button><button id="stop">停止</button></section>
-<footer><span id="status">就绪</span><button id="resume" hidden>从中断处续读</button></footer>
-<script src="ui.js"></script></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'none'"
+    />
+    <title>轻读</title>
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body>
+    <header>
+      <svg class="wave" viewBox="0 0 30 30" aria-hidden="true">
+        <path d="M3 12v6 M9 7v16 M15 2v26 M21 8v14 M27 12v6" />
+      </svg>
+      <h2>轻读</h2>
+      <span id="currentVoice"></span>
+      <div class="help">
+        <button id="shortcuts" aria-label="快捷键" aria-expanded="false">
+          <svg viewBox="0 0 24 24">
+            <rect x="1" y="5" width="22" height="14" rx="3" />
+            <path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8" />
+          </svg>
+        </button>
+        <div id="cheatsheet" role="tooltip">
+          <span>朗读选区</span>
+          <kbd>⌥Q</kbd>
+          <span>朗读剪贴板</span>
+          <kbd>⌥W</kbd>
+          <span>停止朗读</span>
+          <kbd>⌥J</kbd>
+          <span>截图识别</span>
+          <kbd>F4 / ⌥O</kbd>
+          <span>识别并翻译</span>
+          <kbd>⌥T</kbd>
+        </div>
+      </div>
+      <button id="gear" title="设置" aria-label="设置" aria-expanded="false">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M10 2h4l.6 2.6 2.1 1.2 2.6-.6 2 3.4-1.9 2v2.8l1.9 2-2 3.4-2.6-.6-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.6-2-3.4 1.9-2v-2.8l-1.9-2 2-3.4 2.6.6 2.1-1.2Z"
+          />
+        </svg>
+      </button>
+      <button id="pin" title="置顶" aria-label="窗口置顶">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M9 4h12M11 4v8l-3 3v1h14v-1l-3-3V4M15 16v6"
+            transform="translate(-3 -1) rotate(35 15 12)"
+          />
+        </svg>
+      </button>
+    </header>
+    <article id="panel" hidden>
+      <div class="row" id="preferences">
+        <b>设置</b>
+        <label>
+          登录时启动
+          <input type="checkbox" id="auto" />
+        </label>
+        <label>
+          关闭后收到菜单栏
+          <input type="checkbox" id="hide" checked />
+        </label>
+      </div>
+      <div class="row appearance">
+        <b>外观主题</b>
+        <div class="segments" role="group" aria-label="外观主题">
+          <button data-mode="system">跟随系统</button>
+          <button data-mode="light">浅色</button>
+          <button data-mode="dark">深色</button>
+        </div>
+      </div>
+      <div class="row">
+        <b>音色</b>
+        <select id="voice"></select>
+        <button id="star">☆ 置顶</button>
+        <button id="sample">试听</button>
+        <span id="badge">● 微软在线</span>
+        <label id="speed" hidden>
+          语速
+          <input id="rate" type="range" min=".5" max="2" step=".1" value="1" />
+          <output id="mult">1×</output>
+        </label>
+      </div>
+      <div class="row" id="keys" hidden>
+        <input id="key" type="password" placeholder="DeepSeek API Key" />
+        <button id="save">保存密钥</button>
+        <button id="forget">清除</button>
+      </div>
+      <small id="note"></small>
+    </article>
+    <article id="edit">
+      <div class="row">
+        <b>朗读文本</b>
+        <button id="ocr">截图识别</button>
+        <button id="translate">识别并翻译</button>
+        <div class="segments" role="group" aria-label="识别结果">
+          <button id="src" hidden>原文</button>
+          <button id="dst" hidden>译文</button>
+        </div>
+        <span id="count">0 字符</span>
+        <button id="clear" disabled>清空</button>
+      </div>
+      <textarea
+        id="box"
+        placeholder="输入或粘贴要朗读的文本，或按 ⌥Q 直接朗读选中的文字"
+        spellcheck="false"
+      ></textarea>
+    </article>
+    <section>
+      <button id="play">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 2L17 10 4 18Z" /></svg>
+        朗读全文
+      </button>
+      <button id="paste">
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+          <path d="M6 4H3V18H17V4H14 M7 2H13V6H7Z M7 10H13M7 14H11" />
+        </svg>
+        粘贴并朗读
+      </button>
+      <button id="pause">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 3H8V17H4Z M12 3H16V17H12Z" /></svg>
+        暂停 / 继续
+      </button>
+      <button id="stop">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 4H16V16H4Z" /></svg>
+        停止
+      </button>
+    </section>
+    <footer>
+      <span id="status" role="status">就绪</span>
+      <button id="resume" hidden>从中断处续读</button>
+    </footer>
+    <script src="ui.js"></script>
+  </body>
+</html>

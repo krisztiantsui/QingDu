@@ -2,19 +2,23 @@
 
 适用于 Windows 11 和 macOS 13+（测试版）的桌面朗读工具。选中文字后按 **Alt + Q**，Mac 使用 **⌥ Q**，也可粘贴文字朗读。
 
-## v1.4.0 下载
+## v1.5.0 下载
 
 请在 [Releases](https://github.com/krisztiantsui/QingDu/releases/latest) 按处理器选择文件。
 
 | 系统 | 下载文件 |
 | --- | --- |
-| Windows 11 x64 | QingDu-v1.4.0-win-x64.zip |
-| macOS 13+，Apple 芯片（M 系列） | QingDu-1.4.0-macOS-Apple-Silicon.zip |
-| macOS 13+，Intel | QingDu-1.4.0-macOS-Intel.zip |
+| Windows 11 x64 | QingDu-v1.5.0-win-x64.zip |
+| macOS 13+，Apple 芯片（M 系列） | QingDu-1.5.0-macOS-Apple-Silicon.zip |
+| macOS 13+，Intel | QingDu-1.5.0-macOS-Intel.zip |
 
 **Mac 测试版尚未在 Mac 实机验证，未使用 Apple Developer ID 签名或公证，系统可能阻止打开。** 解压后将轻读.app 移入应用程序文件夹。已包含微软在线语音运行环境。划词需要辅助功能和自动化权限，Apple Vision 框选识别需要屏幕录制权限。可用 ⌥O 代替 F4。在线语音会将文字发送至对应服务，DeepSeek 需自备密钥并计费。翻译时向 MyMemory 发送识别文字，截图仅在本机处理。详见 [Mac 使用说明](mac/使用说明.txt)。
 
 ![轻读音色置顶](pinned.png)
+
+## 外观主题
+
+点击右上角齿轮，在「外观主题」中选择跟随系统、浅色或深色。轻读会记住选择。点击键盘图标可查看全部快捷键。
 
 ## 常用音色置顶
 
@@ -26,7 +30,7 @@
 
 ## Windows 下载与使用
 
-下载 QingDu-v1.4.0-win-x64.zip，完整解压后运行轻读.exe。适用于 Windows 11 x64 和 .NET Framework 4.8。程序未做代码签名。
+下载 QingDu-v1.5.0-win-x64.zip，完整解压后运行轻读.exe。适用于 Windows 11 x64 和 .NET Framework 4.8。程序未做代码签名。
 
 | 快捷键 | 功能 |
 | --- | --- |

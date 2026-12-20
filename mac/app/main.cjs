@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,Tray,globalShortcut,clipboard,ipcMain,safeStorage,dialog,systemPreferences,nativeImage}=require('electron')
+const {app,BrowserWindow,Menu,Tray,globalShortcut,clipboard,ipcMain,safeStorage,dialog,systemPreferences,nativeImage,nativeTheme}=require('electron')
 const path=require('node:path'),fs=require('node:fs'),os=require('node:os')
 const {execFile,spawn}=require('node:child_process')
 const run=require('node:util').promisify(execFile)
@@ -82,11 +82,37 @@ app.whenReady().then(async()=>{
  if(!test&&!prefs.initialized){
   try{app.setLoginItemSettings({openAtLogin:true});prefs.initialized=true;savePrefs()}catch(e){console.error(e.message)}
  }
- const cmds={hidePref:on=>{if(typeof on==='boolean'){prefs.hide=on;savePrefs()}return prefs.hide},capture,translate,synth,stop,clip:()=>clipboard.readText(),pin:on=>w.setAlwaysOnTop(!!on),
+ const modes=['system','light','dark']
+ nativeTheme.themeSource=modes.includes(prefs.theme)?prefs.theme:'system'
+ const canvas=()=>nativeTheme.shouldUseDarkColors?'#141518':'#F5F7FA'
+ let glass=false
+ function syncWindow(){
+   try {
+    const use=process.platform==='darwin'&&!nativeTheme.prefersReducedTransparency&&!nativeTheme.shouldUseHighContrastColors
+    if(use!==glass)w.setVibrancy(use?'under-window':null)
+    glass=use
+   }catch{glass=false}
+   w.setBackgroundColor(glass?'#00000000':canvas())
+ }
+ const appearance=mode=>{
+   if(modes.includes(mode)){
+     prefs.theme=mode
+     if(!test)savePrefs()
+     nativeTheme.themeSource=mode
+   }
+   return {mode:nativeTheme.themeSource,night:nativeTheme.shouldUseDarkColors,glass}
+ }
+ const cmds={appearance,hidePref:on=>{if(typeof on==='boolean'){prefs.hide=on;savePrefs()}return prefs.hide},capture,translate,synth,stop,clip:()=>clipboard.readText(),pin:on=>w.setAlwaysOnTop(!!on),
   saved:()=>fs.existsSync(keyPath),save:s=>{if(!s.trim()||!safeStorage.isEncryptionAvailable())throw Error('需要有效密钥和可用的钥匙串');fs.writeFileSync(keyPath,safeStorage.encryptString(s.trim()),{mode:0o600})},forget:()=>fs.rmSync(keyPath,{force:true}),
   login:()=>app.getLoginItemSettings().openAtLogin,auto:on=>app.setLoginItemSettings({openAtLogin:!!on})}
  ipcMain.handle('action',(e,name,arg)=>{if(e.sender!==w.webContents||!Object.hasOwn(cmds,name))throw Error('未知操作');return cmds[name](arg)})
- w=new BrowserWindow({width:796,height:645,minWidth:755,minHeight:555,show:false,titleBarStyle:'hiddenInset',backgroundColor:'#141518',webPreferences:{preload:here('preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
+ w=new BrowserWindow({width:796,height:645,minWidth:755,minHeight:555,show:false,titleBarStyle:'hiddenInset',backgroundColor:canvas(),webPreferences:{backgroundThrottling:!test,preload:here('preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
+ syncWindow()
+ nativeTheme.on('updated',()=>{
+   if(w.isDestroyed())return
+   syncWindow()
+   send('appearance',appearance())
+ })
  w.webContents.on('will-navigate',e=>e.preventDefault())
  w.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  w.on('close',e=>{if(!quitting){e.preventDefault();if(prefs.hide)w.hide();else app.quit()}})
@@ -95,6 +121,28 @@ app.whenReady().then(async()=>{
  if(test){
   await new Promise(r=>setTimeout(r,700))
   await w.webContents.executeJavaScript("(async()=>{const el=id=>document.getElementById(id),v=el('voice');v.selectedIndex=2;v.onchange();await el('star').onclick();if(v.options[0].value!=='Yunxia')throw Error('pin');await el('star').onclick();v.selectedIndex=0;v.onchange();el('box').value='测试';await el('clear').onclick();if(el('box').value)throw Error('clear')})()")
+  w.setSize(755,555)
+  await w.webContents.executeJavaScript(`(async()=>{
+    await $('gear').onclick()
+    voice.value='tide';voice.onchange()
+    source='Hello';dest='你好'
+    $('src').hidden=$('dst').hidden=$('resume').hidden=false
+    put(dest)
+  })()`)
+  for(const mode of ['light','dark','system']){
+   await w.webContents.executeJavaScript("document.querySelector('[data-mode="+mode+"]').onclick()")
+   await w.webContents.executeJavaScript(`document.body.offsetHeight; document.getAnimations().forEach(a=>a.finish())`)
+   await new Promise(r=>setTimeout(r,120))
+   const report=await w.webContents.executeJavaScript(`(()=>{
+     const bad=[...document.querySelectorAll('button,.row,body')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)
+     return {theme:document.documentElement.dataset.theme,editor:box.clientHeight,overflow:bad.map(e=>e.id||e.tagName)}
+   })()`)
+   fs.writeFileSync('compact-'+mode+'.png',(await w.webContents.capturePage()).toPNG())
+   if(report.editor<60||report.overflow.length||(mode!=='system'&&report.theme!==mode)){
+    fs.writeFileSync('layout-error.log',JSON.stringify(report));app.exit(1);return
+   }
+  }
+  await w.webContents.executeJavaScript("settings(false);$('resume').hidden=true")
   const info=await w.webContents.executeJavaScript("document.body.innerText+' / '+Array.from(document.querySelectorAll('option')).map(o=>o.text).join(',')")
   fs.writeFileSync('ui.log',info);fs.writeFileSync('ui.png',(await w.webContents.capturePage()).toPNG());app.quit();return
  }
