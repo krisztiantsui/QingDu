@@ -13,7 +13,7 @@ def add(name,b,mode=0o100644):
 def verify(path,sha):
     assert hashlib.sha256(path.read_bytes()).hexdigest()==sha
 for arch,name in osarch.items():
-    target=Path('QingDu-1.3.0-macOS-'+name+'.zip')
+    target=Path('QingDu-1.4.0-macOS-'+name+'.zip')
     f=base/('electron-v45.8.2-darwin-'+('x64' if arch=='x86_64' else arch)+'.zip')
     verify(f,{'arm64':'4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e','x86_64':'5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f'}[arch])
     py=base/(arch+'.tar.gz')
@@ -28,7 +28,7 @@ for arch,name in osarch.items():
             n=n.replace('Electron.app/','轻读.app/',1)
             if n==prefix+'Info.plist':
                 p=plistlib.loads(data);p.pop('ElectronAsarIntegrity',None)
-                p.update(CFBundleName='轻读',CFBundleDisplayName='轻读',CFBundleIdentifier='io.github.krisztiantsui.qingdu',CFBundleVersion='1.3.0',CFBundleShortVersionString='1.3.0',NSAppleEventsUsageDescription='通过系统事件复制选中的文字用于朗读。',NSScreenCaptureUsageDescription='框选屏幕区域并在本机识别文字。')
+                p.update(CFBundleName='轻读',CFBundleDisplayName='轻读',CFBundleIdentifier='io.github.krisztiantsui.qingdu',CFBundleVersion='1.4.0',CFBundleShortVersionString='1.4.0',NSAppleEventsUsageDescription='通过系统事件复制选中的文字用于朗读。',NSScreenCaptureUsageDescription='框选屏幕区域并在本机识别文字。')
                 data=plistlib.dumps(p)
             if n==res+'electron.icns':data=Path('qingdu.icns').read_bytes()
             add(n,data,item.external_attr>>16)

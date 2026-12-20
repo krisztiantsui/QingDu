@@ -163,8 +163,12 @@ partial class Reader:Window {
  box=Get<TextBox>("box");key=Get<PasswordBox>("key");speed=Get<Slider>("speed");voice=Get<ComboBox>("voice");status=Get<TextBlock>("status");
  LoadKey();SetupExtras();SetupStartup();
  Get<Grid>("title").MouseLeftButtonDown+=delegate{DragMove();};
+ ClickOn("settings",()=>Settings(Get<Border>("settingsPanel").Visibility!=Visibility.Visible));
+ PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
+ if(e.Key==System.Windows.Input.Key.Escape&&Get<Border>("settingsPanel").IsVisible&&!voice.IsDropDownOpen){Settings(false);e.Handled=true;}
+ };
  ClickOn("min",()=>WindowState=WindowState.Minimized);ClickOn("close",Close);
- ClickOn("pin",()=>{Topmost=!Topmost;Get<TextBlock>("pinLabel").Text=Topmost?"已置顶":"置顶";Get<Button>("pin").Background=ColorOf(Topmost?"#154763":"#282B33");Get<Button>("pin").Foreground=ColorOf(Topmost?"#66D4FF":"#F3F4F6");});
+ ClickOn("pin",()=>{Topmost=!Topmost;Get<Button>("pin").ToolTip=Topmost?"取消置顶":"窗口置顶";Get<Button>("pin").Background=ColorOf(Topmost?"#154763":"Transparent");Get<Button>("pin").Foreground=ColorOf(Topmost?"#66D4FF":"#F3F4F6");});
  foreach(var v in speech.GetInstalledVoices())if(v.Enabled)catalog.Add(v.VoiceInfo.Name);
  local=catalog.Count;
  foreach(string name in new[]{"云扬   ·   沉稳播报","云希   ·   清朗青年","云夏   ·   活泼少年","云健   ·   浑厚有力","DeepSeek · 海星（在线女声）","DeepSeek · 暗潮（在线男声）"})catalog.Add(name);
@@ -190,14 +194,19 @@ partial class Reader:Window {
  Get<Button>("clear").IsEnabled=false;
  box.TextChanged+=delegate{int n=box.Text.Length;Get<TextBlock>("count").Text=n+" 字符";VisiblePart("hint",n==0);Get<Button>("clear").IsEnabled=n>0;};
  tray.Text="轻读 · 双击打开";tray.DoubleClick+=delegate{Restore();};
- tray.ContextMenu=new ContextMenu(new[]{new MenuItem("打开",delegate{Restore();}),new MenuItem("停止",delegate{Stop();}),new MenuItem("退出",delegate{Close();})});
- StateChanged+=delegate{if(WindowState==WindowState.Minimized){tray.Visible=true;Hide();}};
+ tray.ContextMenu=new ContextMenu(new[]{new MenuItem("打开",delegate{Restore();}),new MenuItem("停止",delegate{Stop();}),new MenuItem("退出",delegate{quit=true;Close();})});
+ Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){
+ if(!quit&&Get<CheckBox>("closeTray").IsChecked==true){
+ e.Cancel=true;Settings(false);tray.Visible=true;Hide();
+ }
+ };
+ Application.Current.SessionEnding+=delegate{quit=true;};
  Closed+=delegate{Stop();tray.Dispose();speech.Dispose();};
  SourceInitialized+=delegate{
  handle=new WindowInteropHelper(this).Handle;int mode=1,corner=2;
  DwmSetWindowAttribute(handle,20,ref mode,4);DwmSetWindowAttribute(handle,33,ref corner,4);
  HwndSource.FromHwnd(handle).AddHook(Hotkey);
- string bad="";foreach(char c in "QWJO"+(char)F4Key)if(!BindKey(c))bad+=c;
+ string bad="";foreach(char c in "QWJOT"+(char)F4Key)if(!BindKey(c))bad+=c;
  if(bad.Length>0){
  var retry=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
  retry.Tick+=delegate{
@@ -210,29 +219,56 @@ partial class Reader:Window {
  Info(loadError!=""?loadError:bad==""?"就绪":"快捷键被占用，将自动重试 · "+KeyNames(bad));};
  }
  IntPtr Hotkey(IntPtr h,int msg,IntPtr wp,IntPtr lp,ref bool handled){
- if(msg==0x312){int c=wp.ToInt32();if(c=='Q')Selection();if(c=='W')Paste(false);if(c=='J')Stop();if(c=='O'||c==F4Key)Dispatcher.BeginInvoke(new Action(()=>CaptureText(false)));handled=true;}return IntPtr.Zero;
+ if(msg==0x312){int c=wp.ToInt32();if(c=='Q')Selection();if(c=='W')Paste(false);if(c=='J')Stop();if(c=='O'||c==F4Key||c=='T')Dispatcher.BeginInvoke(new Action(()=>{Settings(false);CaptureText(c=='T');}));handled=true;}return IntPtr.Zero;
  }
  const string RunPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
- void SetupStartup(){
- var toggle=Get<CheckBox>("startup");
- try{
- using(var run=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunPath)){
- toggle.IsChecked=run!=null&&run.GetValue("QingDu")!=null;
+ bool quit;
+ static bool testing;
+ void Settings(bool open){
+ VisiblePart("settingsPanel",open);
+ Get<Button>("settings").Background=ColorOf(open?"#154763":"Transparent");
+ Get<Button>("settings").Foreground=ColorOf(open?"#66D4FF":"#F3F4F6");
+ if(!open&&IsVisible)box.Focus();
  }
- }catch{toggle.IsEnabled=false;return;}
- toggle.Click+=delegate{
- bool on=toggle.IsChecked==true;
- try{
+ const string Preferences=@"Software\QingDu";
+ void SetLogin(bool enabled){
  using(var run=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunPath)){
- if(on)run.SetValue("QingDu","\""+typeof(Reader).Assembly.Location+"\" --tray");
+ if(enabled)run.SetValue("QingDu","\""+typeof(Reader).Assembly.Location+"\" --tray");
  else run.DeleteValue("QingDu",false);
  }
- Info(on?"登录后自动启动并收至托盘":"已关闭开机启动");
- }catch{toggle.IsChecked=!on;Info("无法修改当前用户的开机启动设置");}
+ }
+ void SetupStartup(){
+ var start=Get<CheckBox>("startup");var hide=Get<CheckBox>("closeTray");
+ start.IsChecked=hide.IsChecked=true;
+ hide.Checked+=delegate{Get<Button>("close").ToolTip="关闭到系统托盘";};
+ hide.Unchecked+=delegate{Get<Button>("close").ToolTip="退出轻读";};
+ Get<Button>("close").ToolTip="关闭到系统托盘";
+ if(testing)return;
+ try{
+ using(var prefs=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Preferences)){
+ hide.IsChecked=Convert.ToInt32(prefs.GetValue("CloseToTray",1))!=0;
+ using(var run=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunPath)){
+ start.IsChecked=run!=null&&run.GetValue("QingDu")!=null;
+ }
+ if(prefs.GetValue("StartupInitialized")==null){
+ if(start.IsChecked!=true){SetLogin(true);start.IsChecked=true;}
+ prefs.SetValue("StartupInitialized",1);
+ }
+ }
+ }catch{loadError="无法读取启动设置，请检查当前用户权限";}
+ start.Click+=delegate{
+ bool on=start.IsChecked==true;
+ try{SetLogin(on);Info(on?"登录后自动启动并收至托盘":"已关闭开机启动");}
+ catch{start.IsChecked=!on;Info("无法修改开机启动设置");}
+ };
+ hide.Click+=delegate{
+ bool on=hide.IsChecked==true;
+ try{using(var prefs=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Preferences))prefs.SetValue("CloseToTray",on?1:0);
+ Info(on?"关闭后收至系统托盘，右键托盘图标可退出":"关闭窗口时退出轻读");}
+ catch{hide.IsChecked=!on;Info("无法保存关闭偏好");}
  };
  }
- void Restore(){Show();WindowState=WindowState.Normal;Activate();box.Focus();}
- void Info(string s){status.Text=s;if(!IsVisible&&tray.Visible)tray.ShowBalloonTip(2000,"轻读",s,ToolTipIcon.Info);}
+ void Restore(){Show();WindowState=WindowState.Normal;tray.Visible=false;Activate();box.Focus();} void Info(string s){status.Text=s;if(!IsVisible&&tray.Visible)tray.ShowBalloonTip(2000,"轻读",s,ToolTipIcon.Info);}
  void Stop(){version++;remainder=null;VisiblePart("resume",false);paused=false;if(worker!=null){try{if(!worker.HasExited)worker.Kill();}catch{}worker=null;}if(client!=null){client.Abort();client=null;}if(player!=null){player.Dispose();player=null;}status.Text="已停止";}
  void Paste(bool replace){try{string t=Clipboard.GetText();if(replace&&t.Length>0)box.Text=t;ReadText(t);}catch{Info("无法读取剪贴板");}}
  async void Selection(){
@@ -337,7 +373,7 @@ partial class Reader:Window {
  }
  [STAThread] static void Main(string[] args){
  ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
- try{bool preview=args.Length==1&&args[0]=="--preview";if(!preview&&!First())return;var app=new Application();if(args.Length==1&&args[0]=="--preview")keyFile=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".bin");var f=new Reader();
+ try{bool preview=args.Length==1&&args[0]=="--preview";testing=preview;if(!preview&&!First())return;var app=new Application();if(args.Length==1&&args[0]=="--preview")keyFile=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".bin");var f=new Reader();
  if(args.Length==1&&args[0]=="--preview"){f.PreviewTest();return;}
  f.Listen();app.DispatcherUnhandledException+=delegate(object sender,System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e){if(e.Exception is OutOfMemoryException)return;e.Handled=true;try{f.Stop();f.Info("操作失败 · "+e.Exception.Message);}catch{}}; if(args.Length==1&&args[0]=="--tray"){app.MainWindow=f;new WindowInteropHelper(f).EnsureHandle();f.tray.Visible=true;app.Run();}else app.Run(f);}catch(Exception ex){if(args.Length>0)File.WriteAllText("failure.log",ex.ToString());else MessageBox.Show(ex.ToString());}
  }}sealed class PcmOutput : IDisposable {

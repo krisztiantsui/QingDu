@@ -7,7 +7,7 @@ const voices=['Yunyang','Yunxi','Yunxia','Yunjian']
 const test=process.argv.includes('--ui-check')
 let w,tray,quitting=false,proc,request,keyPath,busy=false
 if(!app.requestSingleInstanceLock()){app.quit();return}
-function show(){if(!w)return;w.show();w.focus()}
+function show(){if(!w)return;if(w.isMinimized())w.restore();w.show();w.focus()}
 app.on('second-instance',show)
 app.on('activate',show)
 app.on('before-quit',()=>{quitting=true;stop();globalShortcut.unregisterAll()})
@@ -75,14 +75,21 @@ function synth({text,voice,key}){
 function loadKey(){return fs.existsSync(keyPath)?safeStorage.decryptString(fs.readFileSync(keyPath)):''}
 app.whenReady().then(async()=>{
  keyPath=path.join(app.getPath('userData'),'token.bin')
- const cmds={capture,translate,synth,stop,clip:()=>clipboard.readText(),pin:on=>w.setAlwaysOnTop(!!on),
+ const preferences=path.join(app.getPath('userData'),'preferences.json')
+ let prefs={hide:true,initialized:false}
+ if(fs.existsSync(preferences))try{Object.assign(prefs,JSON.parse(fs.readFileSync(preferences,'utf8')))}catch{}
+ const savePrefs=()=>fs.writeFileSync(preferences,JSON.stringify(prefs))
+ if(!test&&!prefs.initialized){
+  try{app.setLoginItemSettings({openAtLogin:true});prefs.initialized=true;savePrefs()}catch(e){console.error(e.message)}
+ }
+ const cmds={hidePref:on=>{if(typeof on==='boolean'){prefs.hide=on;savePrefs()}return prefs.hide},capture,translate,synth,stop,clip:()=>clipboard.readText(),pin:on=>w.setAlwaysOnTop(!!on),
   saved:()=>fs.existsSync(keyPath),save:s=>{if(!s.trim()||!safeStorage.isEncryptionAvailable())throw Error('需要有效密钥和可用的钥匙串');fs.writeFileSync(keyPath,safeStorage.encryptString(s.trim()),{mode:0o600})},forget:()=>fs.rmSync(keyPath,{force:true}),
   login:()=>app.getLoginItemSettings().openAtLogin,auto:on=>app.setLoginItemSettings({openAtLogin:!!on})}
  ipcMain.handle('action',(e,name,arg)=>{if(e.sender!==w.webContents||!Object.hasOwn(cmds,name))throw Error('未知操作');return cmds[name](arg)})
  w=new BrowserWindow({width:796,height:645,minWidth:755,minHeight:555,show:false,titleBarStyle:'hiddenInset',backgroundColor:'#141518',webPreferences:{preload:here('preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
  w.webContents.on('will-navigate',e=>e.preventDefault())
  w.webContents.setWindowOpenHandler(()=>({action:'deny'}))
- w.on('close',e=>{if(!quitting){e.preventDefault();w.hide()}})
+ w.on('close',e=>{if(!quitting){e.preventDefault();if(prefs.hide)w.hide();else app.quit()}})
  Menu.setApplicationMenu(Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]))
  await w.loadFile(here('index.html'))
  if(test){
@@ -93,7 +100,7 @@ app.whenReady().then(async()=>{
  }
  tray=new Tray(nativeImage.createFromPath(here('tray.png')).resize({width:18,height:18}))
  tray.setContextMenu(Menu.buildFromTemplate([{label:'打开轻读',click:show},{label:'停止',click:()=>send('stop')},{role:'quit',label:'退出'}]))
- const keys={'Alt+Q':selection,'Alt+W':()=>send('read',clipboard.readText()),'Alt+J':()=>send('stop'),'Alt+O':()=>send('ocr'),'F4':()=>send('ocr')}
+ const keys={'Alt+Q':selection,'Alt+W':()=>send('read',clipboard.readText()),'Alt+J':()=>send('stop'),'Alt+T':()=>send('translate'),'Alt+O':()=>send('ocr'),'F4':()=>send('ocr')}
  for(const [key,fn] of Object.entries(keys))if(!globalShortcut.register(key,()=>Promise.resolve(fn()).catch(e=>{show();send('error',e.message)})))send('error',key+' 已被占用')
  if(!app.getLoginItemSettings().wasOpenedAtLogin)show()
 })

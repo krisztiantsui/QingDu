@@ -15,10 +15,10 @@ partial class Reader{
  void PreviewTest(){
  string[] expectedVoices={"云扬","云希","云夏","云健"};
  for(int i=0;i<4;i++)if(!catalog[ordered[i]].StartsWith(expectedVoices[i]))throw new Exception("voice order");
- Shot("offline",1);
+ Tap("settings");Shot("offline",1);
  voice.SelectedItem=catalog[local];int before=version;Tap("voicePin");
  if(VoiceIndex!=local||voice.SelectedIndex!=0||!EdgeVoice||version!=before)throw new Exception("edge pin");
- Shot("pinned",1);
+ Shot("pinned",1);Tap("settings");
  VisiblePart("original",true);VisiblePart("translated",true);Tap("pin");
  box.Text="Windows 11 · 轻读";Shot("toolbar",1);Shot("toolbar150",1.5);
  Tap("pin");box.Clear();VisiblePart("original",false);VisiblePart("translated",false);
@@ -34,8 +34,11 @@ partial class Reader{
  Tap("pin");if(!Topmost)throw new Exception("pin");Tap("pin");
  for(int i=0;i<50;i++)box.AppendText("这是一段用于检查滚动条、中文排版与文本间距的测试内容。\r\n");
  Shot("scroll",1);box.ScrollToEnd();root.UpdateLayout();if(box.VerticalOffset<=0)throw new Exception("scroll");Tap("clear");if(box.Text.Length!=0)throw new Exception("clear");
- voice.SelectedIndex=local+4;Shot("online",1);
+ voice.SelectedIndex=local+4;Tap("settings");Shot("online",1);
  key.Password=Guid.NewGuid().ToString();var expected=key.Password;Tap("save");key.Clear();LoadKey();if(key.Password!=expected)throw new Exception("key");Tap("forget");if(File.Exists(keyFile))throw new Exception("forget");
- Opacity=0;ShowActivated=false;ShowInTaskbar=false;Show();UpdateLayout();if(handle==IntPtr.Zero)throw new Exception("window"); File.WriteAllText("verified.log",status.Text+" PASS voice-pins window scroll clear pin key");Close();
+ Opacity=0;ShowActivated=false;ShowInTaskbar=false;Show();UpdateLayout();if(handle==IntPtr.Zero)throw new Exception("window"); Tap("min");if(WindowState!=WindowState.Minimized||!IsVisible)throw new Exception("minimize");
+ Restore();Tap("close");if(IsVisible||!tray.Visible)throw new Exception("tray");
+ Restore();Get<CheckBox>("closeTray").IsChecked=false;
+ File.WriteAllText("verified.log",status.Text+" PASS settings minimize tray voice-pins window scroll clear pin key");Close();
  }
 }

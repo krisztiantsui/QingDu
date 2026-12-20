@@ -97,4 +97,14 @@ async function capture(translate){
  if(translate){statusText('正在翻译…');dest=await invoke('translate',value);if(dest){$('dst').hidden=false;if(box.value===value)put(dest)}statusText(dest?'翻译完成':'已保留原文')}
 }
 button('ocr',()=>capture(false));button('translate',()=>capture(true));button('src',()=>put(source));button('dst',()=>put(dest))
-qd.listen((name,arg)=>{if(name==='read')read(arg);if(name==='stop')stop();if(name==='ocr')capture(false).catch(report);if(name==='error')statusText(arg)})
+qd.listen((name,arg)=>{if(name==='read')read(arg);if(name==='stop')stop();if(name==='ocr'||name==='translate')capture(name==='translate').catch(report);if(name==='error')statusText(arg)})
+
+function settings(open){
+ $('panel').hidden=!open
+ $('gear').classList.toggle('on',open)
+ $('gear').setAttribute('aria-expanded',String(open))
+}
+button('gear',()=>settings($('panel').hidden))
+document.addEventListener('keydown',e=>{if(e.key==='Escape')settings(false)})
+invoke('hidePref').then(on=>$('hide').checked=on).catch(report)
+$('hide').onchange=()=>invoke('hidePref',$('hide').checked).catch(e=>{$('hide').checked=!$('hide').checked;report(e)})
